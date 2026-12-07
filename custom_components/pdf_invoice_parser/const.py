@@ -11,9 +11,6 @@ CONF_UNIT = "unit_of_measurement"
 CONF_NAME = "name"
 DEFAULT_SCAN_INTERVAL_MINUTES = 15
 
-ATTR_REMINDER_ENABLED = "reminder_enabled"
-EVENT_CONTRACT_EXPIRING = f"{DOMAIN}_contract_expiring"
-
 NATURGY_SENSORS = [
     {
         "key": "total_a_pagar",
@@ -102,21 +99,21 @@ NATURGY_SENSORS = [
     {
         "key": "cups",
         "name": "CUPS",
-        "regex": r"C[óo]digo unificado de punto de suministro\s*\(CUPS\)[:\s]+([A-Z0-9]{20,22})",
+        "regex": r"(?:C[óo]digo\s+(?:unificado\s+de\s+punto\s+de\s+suministro\s*\()?CUPS\)?)[:\s]+([A-Z0-9]{20,22})",
         "unit": None,
         "icon": "mdi:identifier",
     },
     {
         "key": "direccion_suministro",
         "name": "Dirección suministro",
-        "regex": r"Direcci[óo]n de suministro[:\s]+([^\n]+)",
+        "regex": r"Direcci[óo]n de suministro[:\s]+([\s\S]+?)(?=\nN\.º de factura:)",
         "unit": None,
         "icon": "mdi:map-marker",
     },
     {
         "key": "fin_contrato",
         "name": "Fin de contrato",
-        "regex": r"(?:Fecha\s+de\s+)?[Ff]in\s+(?:de\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
+        "regex": r"(?:Fecha\s+(?:de\s+)?)?[Ff]in(?:al)?\s+(?:de(?:l)?\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
         "unit": None,
         "icon": "mdi:calendar-clock",
     },
