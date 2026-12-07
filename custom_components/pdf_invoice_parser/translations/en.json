@@ -2,35 +2,28 @@
   "config": {
     "step": {
       "user": {
-        "title": "Select Invoice Profile",
-        "description": "Choose a preconfigured template or create a custom Regex sensor.",
-        "data": {
-          "mode": "Configuration Mode"
-        }
-      },
-      "naturgy": {
-        "title": "Naturgy Electricity Invoice",
-        "description": "Automatically creates 12 sensors (amounts, consumption, surplus, virtual battery, dates) from a local Naturgy PDF.",
+        "title": "PDF Invoice Parser (Monthly Registry)",
+        "description": "Point to a PDF file or a folder containing monthly invoices.",
         "data": {
           "name": "Device Name",
-          "file_path": "PDF File Path"
+          "file_path": "PDF File or Folder Path",
+          "mode": "Invoice Template"
         }
       },
       "custom": {
-        "title": "Custom PDF Invoice Sensor",
-        "description": "Extract a value from a local PDF file using a regular expression.",
+        "title": "Custom Regular Expression",
+        "description": "Define regex patterns for value and billing month (MM/YYYY or YYYY-MM).",
         "data": {
-          "name": "Sensor Name",
-          "file_path": "PDF File Path",
-          "regex": "Regular Expression (with capture group)",
+          "regex": "Value Regex (with capture group)",
+          "date_regex": "Billing Month Regex (optional)",
           "unit_of_measurement": "Unit of Measurement (optional)"
         }
       }
     },
     "error": {
-      "file_not_found": "The specified PDF file does not exist on the system.",
-      "invalid_regex": "The regular expression syntax is invalid.",
-      "no_capture_group": "The regular expression must include at least one capture group between parentheses ( )."
+      "file_not_found": "The specified file or directory does not exist.",
+      "invalid_regex": "Invalid regular expression syntax.",
+      "no_capture_group": "The regular expression must include at least one capture group ( )."
     }
   }
 }

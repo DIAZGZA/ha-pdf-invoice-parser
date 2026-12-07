@@ -2,35 +2,28 @@
   "config": {
     "step": {
       "user": {
-        "title": "Seleccionar Perfil de Factura",
-        "description": "Elige una plantilla preconfigurada o crea un sensor personalizado mediante Regex.",
-        "data": {
-          "mode": "Modo de configuración"
-        }
-      },
-      "naturgy": {
-        "title": "Factura de Luz Naturgy",
-        "description": "Crea automáticamente 12 sensores (importes, consumos, excedentes, batería virtual, fechas) desde un PDF local de Naturgy.",
+        "title": "PDF Invoice Parser (Registro por Meses)",
+        "description": "Indica un archivo PDF o una carpeta donde guardes tus facturas mensuales.",
         "data": {
           "name": "Nombre del dispositivo",
-          "file_path": "Ruta del archivo PDF"
+          "file_path": "Ruta del archivo PDF o carpeta",
+          "mode": "Plantilla de factura"
         }
       },
       "custom": {
-        "title": "Sensor Personalizado de Factura PDF",
-        "description": "Extrae un dato de un archivo PDF local mediante una expresión regular.",
+        "title": "Expresión Regular Personalizada",
+        "description": "Define el patrón del dato y opcionalmente el del mes facturado (MM/AAAA o AAAA-MM).",
         "data": {
-          "name": "Nombre del sensor",
-          "file_path": "Ruta del archivo PDF",
-          "regex": "Expresión regular (con grupo de captura)",
+          "regex": "Regex del valor (con grupo de captura)",
+          "date_regex": "Regex del mes facturado (opcional)",
           "unit_of_measurement": "Unidad de medida (opcional)"
         }
       }
     },
     "error": {
-      "file_not_found": "El archivo PDF indicado no existe en esa ruta.",
+      "file_not_found": "El archivo o carpeta indicado no existe.",
       "invalid_regex": "La sintaxis de la expresión regular no es válida.",
-      "no_capture_group": "La expresión regular debe contener al menos un grupo de captura entre paréntesis ( )."
+      "no_capture_group": "La expresión regular debe incluir al menos un grupo de captura entre paréntesis ( )."
     }
   }
 }
