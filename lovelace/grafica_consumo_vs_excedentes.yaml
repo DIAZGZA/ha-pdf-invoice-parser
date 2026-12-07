@@ -1,77 +1,19 @@
-# ==============================================================================
-# OPCIÓN A: GRÁFICA DE BARRAS COMPARATIVA NATIVA (No requiere instalar nada extra)
-# Pega este código en una tarjeta de tipo "Manual" o "Markdown".
-# ==============================================================================
 type: markdown
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  <div style="background: linear-gradient(135deg, #004571 0%, #002845 100%); color: #ffffff; padding: 12px 16px; border-radius: 10px; border-left: 5px solid #2ecc71; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-  <span style="font-size: 14px; font-weight: bold;">📊 Consumo vs. Excedentes (kWh)</span>
-  <span style="font-size: 11px;">
-  <span style="color: #F47421;">■</span> Consumo &nbsp;
-  <span style="color: #2ecc71;">■</span> Excedentes
-  </span>
-  </div>
-  {% if datos | length == 0 %}
-  <div style="padding: 10px; color: #F47421; font-size: 13px;">⚠️ Sin datos registrados en <b>{{ entidad }}</b>.</div>
-  {% else %}
-  {% set ns = namespace(max_val=100) %}
-  {% for mes, v in datos.items() -%}
-  {% set c = (v.get('consumo_total') or 0) | float %}
-  {% set e = (v.get('excedentes_vertidos') or 0) | float %}
-  {% if c > ns.max_val %}{% set ns.max_val = c %}{% endif %}
-  {% if e > ns.max_val %}{% set ns.max_val = e %}{% endif %}
+  <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">📊 Consumo vs. Excedentes (kWh)</div>
+  {% set max_val = namespace(v=1) %}
+  {% for m, d in datos.items() -%}
+    {% if ((d.get('consumo_total') or 0) | float(0)) > max_val.v %}{% set max_val.v = (d.get('consumo_total') or 0) | float(0) %}{% endif %}
+    {% if ((d.get('excedentes_vertidos') or 0) | float(0)) > max_val.v %}{% set max_val.v = (d.get('excedentes_vertidos') or 0) | float(0) %}{% endif %}
   {%- endfor %}
-  <div style="display: flex; flex-direction: column; gap: 10px;">
   {% for mes, v in datos.items() | sort(reverse=true) -%}
-  {% set c = (v.get('consumo_total') or 0) | float %}
-  {% set e = (v.get('excedentes_vertidos') or 0) | float %}
-  {% set pct_c = ((c / ns.max_val) * 100) | round(1) %}
-  {% set pct_e = ((e / ns.max_val) * 100) | round(1) %}
-  <div style="background: rgba(128,128,128,0.08); padding: 8px 10px; border-radius: 8px;">
-  <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; margin-bottom: 5px;">
-  <span>{{ mes }}</span>
-  <span>
-  <span style="color: #F47421;">{{ c | int }} kWh</span> /
-  <span style="color: #2ecc71;">{{ e | int }} kWh</span>
-  </span>
-  </div>
-  <div style="width: 100%; background: rgba(128,128,128,0.18); height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 4px;">
-  <div style="width: {{ pct_c }}%; background: #F47421; height: 100%; border-radius: 4px;"></div>
-  </div>
-  <div style="width: 100%; background: rgba(128,128,128,0.18); height: 8px; border-radius: 4px; overflow: hidden;">
-  <div style="width: {{ pct_e }}%; background: #2ecc71; height: 100%; border-radius: 4px;"></div>
-  </div>
-  </div>
+  {% set cons = (v.get('consumo_total') or 0) | float(0) %}
+  {% set exc = (v.get('excedentes_vertidos') or 0) | float(0) %}
+  {% set b_cons = ((cons / max_val.v) * 12) | round(0, 'ceil') | int %}
+  {% set b_exc = ((exc / max_val.v) * 12) | round(0, 'ceil') | int %}
+  <b>{{ mes }}</b><br>
+  🟧 Consumo: {{ '🟧' * b_cons }} <b>{{ cons | int(0) }} kWh</b><br>
+  🟩 Excedentes: {{ '🟩' * b_exc }} <b>{{ exc | int(0) }} kWh</b><br><br>
   {%- endfor %}
-  </div>
-  {% endif %}
-
-# ==============================================================================
-# OPCIÓN B: SI TIENES INSTALADO "APEXCHARTS-CARD" EN HACS (Descomenta lo siguiente)
-# ==============================================================================
-# type: custom:apexcharts-card
-# header:
-#   show: true
-#   title: Consumo vs. Excedentes Naturgy (kWh)
-#   show_states: true
-#   colorize_states: true
-# chart_type: bar
-# series:
-#   - entity: sensor.naturgy_naturgy_consumo_total
-#     name: Consumo (kWh)
-#     color: '#F47421'
-#     data_generator: |
-#       const hist = entity.attributes.historial_mensual || {};
-#       return Object.entries(hist)
-#         .sort((a, b) => a[0].localeCompare(b[0]))
-#         .map(([mes, val]) => [new Date(mes + '-15').getTime(), Number(val)]);
-#   - entity: sensor.naturgy_naturgy_excedentes_vertidos
-#     name: Excedentes (kWh)
-#     color: '#2ecc71'
-#     data_generator: |
-#       const hist = entity.attributes.historial_mensual || {};
-#       return Object.entries(hist)
-#         .sort((a, b) => a[0].localeCompare(b[0]))
-#         .map(([mes, val]) => [new Date(mes + '-15').getTime(), Number(val)]);

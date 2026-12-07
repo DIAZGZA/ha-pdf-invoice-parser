@@ -20,7 +20,10 @@ from .const import (
     MODE_NATURGY,
 )
 
+
 class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Gestiona el flujo de configuración por interfaz gráfica."""
+
     VERSION = 1
 
     def __init__(self) -> None:
@@ -39,7 +42,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_MODE, default=MODE_NATURGY): vol.In(
                     {
-                        MODE_NATURGY: "Naturgy Luz (14 sensores + Registro Mensual)",
+                        MODE_NATURGY: "Naturgy Luz (15 sensores + Registro Mensual)",
                         MODE_CUSTOM: "Personalizado (1 sensor con Regex)",
                     }
                 )
@@ -51,9 +54,11 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         errors: dict[str, str] = {}
+
         if user_input is not None:
             file_path = user_input[CONF_FILE_PATH].strip()
-            if not await self.hass.async_add_executor_job(os.path.exists, file_path):
+            exists = await self.hass.async_add_executor_job(os.path.exists, file_path)
+            if not exists:
                 errors["base"] = "file_not_found"
             else:
                 data = {
@@ -79,6 +84,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         errors: dict[str, str] = {}
+
         if user_input is not None:
             file_path = user_input[CONF_FILE_PATH].strip()
             regex_pattern = user_input[CONF_REGEX]
@@ -112,7 +118,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_FILE_PATH, default="/config/www/facturas/factura.pdf"
                 ): str,
                 vol.Required(
-                    CONF_REGEX, default=r"Total a pagar\s+(-?[0-9.,]+)\s*€"
+                    CONF_REGEX, default=r"Total a pagar[:\s]+(-?[0-9.,]+)"
                 ): str,
                 vol.Optional(CONF_UNIT, default="EUR"): str,
             }

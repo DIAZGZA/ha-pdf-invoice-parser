@@ -2,33 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "Seleccionar modo de lectura PDF",
-        "description": "Elige entre la plantilla automática para Naturgy Luz (14 sensores + registro mensual) o una expresión regular personalizada.",
+        "title": "PDF Invoice Parser",
+        "description": "Selecciona el perfil de extracción de facturas.",
         "data": {
-          "mode": "Modo de configuración"
+          "mode": "Modo de extracción"
         }
       },
       "naturgy": {
         "title": "Configurar Naturgy Luz",
-        "description": "Indica la carpeta donde guardas las facturas PDF o la ruta a un archivo PDF concreto.",
+        "description": "Crea automáticamente 15 sensores y un registro histórico por meses desde un archivo o carpeta de PDFs.",
         "data": {
           "name": "Nombre del dispositivo",
-          "file_path": "Carpeta o ruta del archivo PDF"
+          "file_path": "Ruta del archivo o carpeta de PDFs"
         }
       },
       "custom": {
-        "title": "Configurar Sensor PDF Personalizado",
-        "description": "Extrae un dato mediante una expresión regular con grupo de captura.",
+        "title": "Configurar Sensor de Factura PDF",
+        "description": "Extrae un dato de un archivo o carpeta PDF local mediante una expresión regular.",
         "data": {
           "name": "Nombre del sensor",
-          "file_path": "Carpeta o ruta del archivo PDF",
+          "file_path": "Ruta del archivo o carpeta PDF",
           "regex": "Expresión regular (con grupo de captura)",
           "unit_of_measurement": "Unidad de medida (opcional)"
         }
       }
     },
     "error": {
-      "file_not_found": "La carpeta o archivo PDF indicado no existe.",
+      "file_not_found": "El archivo o carpeta PDF indicado no existe en esa ruta.",
       "invalid_regex": "La sintaxis de la expresión regular no es válida.",
       "no_capture_group": "La expresión regular debe contener al menos un grupo de captura entre paréntesis ( )."
     }

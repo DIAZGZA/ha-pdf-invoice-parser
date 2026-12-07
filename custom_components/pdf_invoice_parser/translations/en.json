@@ -2,35 +2,35 @@
   "config": {
     "step": {
       "user": {
-        "title": "Select Invoice Parser Mode",
-        "description": "Choose between the Naturgy Luz preset (14 sensors + monthly history) or a custom regular expression.",
+        "title": "PDF Invoice Parser",
+        "description": "Select the extraction profile.",
         "data": {
-          "mode": "Configuration Mode"
+          "mode": "Extraction Mode"
         }
       },
       "naturgy": {
-        "title": "Naturgy Luz Configuration",
-        "description": "Point to a folder containing monthly PDF invoices or a single PDF file.",
+        "title": "Configure Naturgy Luz",
+        "description": "Automatically creates 15 sensors and a monthly historical record from a PDF file or folder.",
         "data": {
           "name": "Device Name",
-          "file_path": "PDF Folder or File Path"
+          "file_path": "PDF File or Folder Path"
         }
       },
       "custom": {
-        "title": "Custom PDF Sensor",
-        "description": "Extract a value using a regular expression with a capture group.",
+        "title": "Configure Custom PDF Sensor",
+        "description": "Extract a value from a local PDF file or folder using a regular expression.",
         "data": {
           "name": "Sensor Name",
-          "file_path": "PDF Folder or File Path",
-          "regex": "Regular Expression",
+          "file_path": "PDF File or Folder Path",
+          "regex": "Regular Expression (with capture group)",
           "unit_of_measurement": "Unit of Measurement (optional)"
         }
       }
     },
     "error": {
-      "file_not_found": "The specified folder or PDF file does not exist.",
-      "invalid_regex": "Invalid regular expression syntax.",
-      "no_capture_group": "The regular expression must include at least one capture group ( )."
+      "file_not_found": "The specified PDF file or folder does not exist on the system.",
+      "invalid_regex": "The regular expression syntax is invalid.",
+      "no_capture_group": "The regular expression must include at least one capture group between parentheses ( )."
     }
   }
 }

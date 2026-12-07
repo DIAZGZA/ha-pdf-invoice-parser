@@ -1,9 +1,10 @@
-ttype: markdown
+type: markdown
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set direccion = state_attr(entidad, 'direccion_suministro') or 'Dirección no detectada' %}
   {% set cups = state_attr(entidad, 'cups') or 'CUPS no detectado' %}
   {% set tarifa = state_attr(entidad, 'tarifa') or '' %}
+  {% set fin_contrato = state_attr(entidad, 'fin_contrato') or '' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
   <div style="background: linear-gradient(135deg, #004571 0%, #002845 100%); color: #ffffff; padding: 16px; border-radius: 12px; border-left: 6px solid #F47421; margin-bottom: 12px;">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
@@ -12,6 +13,7 @@ content: >
   <div style="font-size: 15px; font-weight: bold; margin-bottom: 4px;">📍 {{ direccion }}</div>
   <div style="font-size: 12px; color: #B6D4FE; font-family: monospace;">CUPS: {{ cups }}</div>
   {% if tarifa %}<div style="font-size: 11px; color: #90CAF9; margin-top: 4px;">📄 {{ tarifa }}</div>{% endif %}
+  {% if fin_contrato %}<div style="font-size: 11px; color: #FFCC80; margin-top: 4px;">📅 Fin de contrato: <b>{{ fin_contrato }}</b></div>{% endif %}
   </div>
   {% if datos | length == 0 %}
   <div style="padding: 12px; background: rgba(244, 116, 33, 0.15); border-radius: 8px; color: #F47421; font-size: 13px;">
