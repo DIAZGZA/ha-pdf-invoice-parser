@@ -1,8 +1,11 @@
 type: markdown
+title: 📊 Consumo vs. Excedentes (kWh)
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">📊 Consumo vs. Excedentes (kWh)</div>
+  {% if datos | length == 0 %}
+  ⚠️ No se encontraron datos en **{{ entidad }}**.
+  {% else %}
   {% set max_val = namespace(v=1) %}
   {% for m, d in datos.items() -%}
     {% if ((d.get('consumo_total') or 0) | float(0)) > max_val.v %}{% set max_val.v = (d.get('consumo_total') or 0) | float(0) %}{% endif %}
@@ -11,9 +14,11 @@ content: >
   {% for mes, v in datos.items() | sort(reverse=true) -%}
   {% set cons = (v.get('consumo_total') or 0) | float(0) %}
   {% set exc = (v.get('excedentes_vertidos') or 0) | float(0) %}
-  {% set b_cons = ((cons / max_val.v) * 12) | round(0, 'ceil') | int %}
-  {% set b_exc = ((exc / max_val.v) * 12) | round(0, 'ceil') | int %}
-  <b>{{ mes }}</b><br>
-  🟧 Consumo: {{ '🟧' * b_cons }} <b>{{ cons | int(0) }} kWh</b><br>
-  🟩 Excedentes: {{ '🟩' * b_exc }} <b>{{ exc | int(0) }} kWh</b><br><br>
+  {% set b_cons = ((cons / max_val.v) * 12) | round(0, 'ceil') | int(0) %}
+  {% set b_exc = ((exc / max_val.v) * 12) | round(0, 'ceil') | int(0) %}
+  **{{ mes }}**
+  🟧 Consumo: {{ '🟧' * b_cons }} **{{ cons | int(0) }} kWh**
+  🟩 Excedentes: {{ '🟩' * b_exc }} **{{ exc | int(0) }} kWh**
+
   {%- endfor %}
+  {% endif %}

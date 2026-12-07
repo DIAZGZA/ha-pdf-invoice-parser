@@ -5,41 +5,20 @@ content: >
   {% set cups = state_attr(entidad, 'cups') or 'CUPS no detectado' %}
   {% set tarifa = state_attr(entidad, 'tarifa') or '' %}
   {% set fin_contrato = state_attr(entidad, 'fin_contrato') or '' %}
+  {% set dias_fin = state_attr(entidad, 'dias_fin_contrato') %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  <div style="background: linear-gradient(135deg, #004571 0%, #002845 100%); color: #ffffff; padding: 16px; border-radius: 12px; border-left: 6px solid #F47421; margin-bottom: 12px;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
-  <img src="/local/lovelace.png" alt="Naturgy y e-distribución" height="36">
-  </div>
-  <div style="font-size: 15px; font-weight: bold; margin-bottom: 4px;">📍 {{ direccion }}</div>
-  <div style="font-size: 12px; color: #B6D4FE; font-family: monospace;">CUPS: {{ cups }}</div>
-  {% if tarifa %}<div style="font-size: 11px; color: #90CAF9; margin-top: 4px;">📄 {{ tarifa }}</div>{% endif %}
-  {% if fin_contrato %}<div style="font-size: 11px; color: #FFCC80; margin-top: 4px;">📅 Fin de contrato: <b>{{ fin_contrato }}</b></div>{% endif %}
-  </div>
+  <img src="/local/lovelace.png" alt="Naturgy y e-distribución" height="38">
+
+  > 📍 **{{ direccion }}**
+  > 🔌 CUPS: `{{ cups }}`{% if tarifa %} · 📄 {{ tarifa }}{% endif %}
+  {% if fin_contrato %}> 📅 Fin de contrato: **{{ fin_contrato }}**{% if dias_fin is not none %} *(quedan {{ dias_fin }} días)*{% endif %}{% endif %}
+
   {% if datos | length == 0 %}
-  <div style="padding: 12px; background: rgba(244, 116, 33, 0.15); border-radius: 8px; color: #F47421; font-size: 13px;">
-  ⚠️ No se encontraron datos en <b>{{ entidad }}</b>.
-  </div>
+  ⚠️ No se encontraron datos en **{{ entidad }}**. Revisa el nombre exacto de tu sensor en *Herramientas para desarrolladores > Estados*.
   {% else %}
-  <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: center;">
-  <thead>
-  <tr style="background-color: #004571; color: #ffffff;">
-  <th style="padding: 8px; text-align: left; border-radius: 6px 0 0 0;">Mes</th>
-  <th style="padding: 8px;">Total</th>
-  <th style="padding: 8px;">Consumo</th>
-  <th style="padding: 8px;">Exced.</th>
-  <th style="padding: 8px; border-radius: 0 6px 0 0;">Bat. Virt.</th>
-  </tr>
-  </thead>
-  <tbody>
+  | Mes | Total | Consumo | Exced. | Bat. Virt. |
+  | :--- | :---: | :---: | :---: | :---: |
   {% for mes, v in datos.items() | sort(reverse=true) -%}
-  <tr style="border-bottom: 1px solid rgba(128,128,128,0.2);">
-  <td style="padding: 8px; text-align: left; font-weight: bold;">{{ mes }}</td>
-  <td style="padding: 8px; color: #F47421; font-weight: bold;">{{ '%.2f' | format((v.get('total_a_pagar') or 0) | float(0)) }} €</td>
-  <td style="padding: 8px;">{{ (v.get('consumo_total') or 0) | int(0) }} <small>kWh</small></td>
-  <td style="padding: 8px; color: #2ecc71;">{{ (v.get('excedentes_vertidos') or 0) | int(0) }} <small>kWh</small></td>
-  <td style="padding: 8px; color: #3498db;">{{ '%.2f' | format((v.get('carga_bateria_virtual') or 0) | float(0)) }} €</td>
-  </tr>
+  | **{{ mes }}** | **{{ '%.2f' | format((v.get('total_a_pagar') or 0) | float(0)) }} €** | {{ (v.get('consumo_total') or 0) | int(0) }} kWh | {{ (v.get('excedentes_vertidos') or 0) | int(0) }} kWh | {{ '%.2f' | format((v.get('carga_bateria_virtual') or 0) | float(0)) }} € |
   {%- endfor %}
-  </tbody>
-  </table>
   {% endif %}

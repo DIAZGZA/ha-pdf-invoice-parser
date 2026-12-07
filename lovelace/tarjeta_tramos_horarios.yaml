@@ -1,35 +1,19 @@
 type: markdown
+title: ⏱️ Desglose por Tramos Horarios (Punta · Llano · Valle)
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px;">⏱️ Desglose por Tramos Horarios · Punta · Llano · Valle</div>
   {% if datos | length == 0 %}
-  ⚠️ Sin datos registrados en <b>{{ entidad }}</b>.
+  ⚠️ No se encontraron datos en **{{ entidad }}**.
   {% else %}
-  <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: center;">
-  <thead>
-  <tr style="background-color: #004571; color: #ffffff;">
-  <th style="padding: 8px; text-align: left;">Mes</th>
-  <th style="padding: 8px;">🔴 Punta</th>
-  <th style="padding: 8px;">🟡 Llano</th>
-  <th style="padding: 8px;">🟢 Valle</th>
-  <th style="padding: 8px;">Precio</th>
-  </tr>
-  </thead>
-  <tbody>
+  | Mes | 🔴 Punta | 🟡 Llano | 🟢 Valle | Precio kWh |
+  | :--- | :---: | :---: | :---: | :---: |
   {% for mes, v in datos.items() | sort(reverse=true) -%}
   {% set p = (v.get('consumo_punta') or 0) | float(0) %}
-  {% set l = (v.get('consumo_llano') or 0) | float(0) %}
+  {% set ll = (v.get('consumo_llano') or 0) | float(0) %}
   {% set va = (v.get('consumo_valle') or 0) | float(0) %}
-  {% set tot = p + l + va %}
-  <tr style="border-bottom: 1px solid rgba(128,128,128,0.2);">
-  <td style="padding: 8px; text-align: left; font-weight: bold;">{{ mes }}</td>
-  <td style="padding: 8px;">{{ p | int(0) }} kWh<br><small>({{ ((p / tot * 100) if tot > 0 else 0) | round(0) | int }}%)</small></td>
-  <td style="padding: 8px;">{{ l | int(0) }} kWh<br><small>({{ ((l / tot * 100) if tot > 0 else 0) | round(0) | int }}%)</small></td>
-  <td style="padding: 8px;">{{ va | int(0) }} kWh<br><small>({{ ((va / tot * 100) if tot > 0 else 0) | round(0) | int }}%)</small></td>
-  <td style="padding: 8px;">{{ '%.4f' | format((v.get('precio_kwh') or 0) | float(0)) }}€</td>
-  </tr>
+  {% set tot = (p + ll + va) if (p + ll + va) > 0 else 1 %}
+  {% set precio = (v.get('precio_kwh') or 0) | float(0) %}
+  | **{{ mes }}** | {{ p | int(0) }} kWh ({{ ((p / tot) * 100) | round(0) | int(0) }}%) | {{ ll | int(0) }} kWh ({{ ((ll / tot) * 100) | round(0) | int(0) }}%) | {{ va | int(0) }} kWh ({{ ((va / tot) * 100) | round(0) | int(0) }}%) | {{ '%.4f' | format(precio) }} € |
   {%- endfor %}
-  </tbody>
-  </table>
   {% endif %}

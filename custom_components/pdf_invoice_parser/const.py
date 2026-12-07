@@ -1,3 +1,5 @@
+"""Constants for the PDF Invoice Parser integration."""
+
 DOMAIN = "pdf_invoice_parser"
 CONF_MODE = "mode"
 MODE_NATURGY = "naturgy_luz"
@@ -8,6 +10,9 @@ CONF_REGEX = "regex"
 CONF_UNIT = "unit_of_measurement"
 CONF_NAME = "name"
 DEFAULT_SCAN_INTERVAL_MINUTES = 15
+
+ATTR_REMINDER_ENABLED = "reminder_enabled"
+EVENT_CONTRACT_EXPIRING = f"{DOMAIN}_contract_expiring"
 
 NATURGY_SENSORS = [
     {

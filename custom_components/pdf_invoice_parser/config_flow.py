@@ -1,7 +1,7 @@
+"""Config flow for PDF Invoice Parser integration."""
 from __future__ import annotations
 
 import os
-import re
 from typing import Any
 
 import voluptuous as vol
@@ -21,8 +21,8 @@ from .const import (
 )
 
 
-class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Gestiona el flujo de configuración por interfaz gráfica."""
+class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for PDF Invoice Parser."""
 
     VERSION = 1
 
@@ -32,6 +32,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        """Step 1: Choose preset mode (Naturgy Luz or Custom Regex)."""
         if user_input is not None:
             self._mode = user_input[CONF_MODE]
             if self._mode == MODE_NATURGY:
@@ -42,7 +43,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_MODE, default=MODE_NATURGY): vol.In(
                     {
-                        MODE_NATURGY: "Naturgy Luz (15 sensores + Registro Mensual)",
+                        MODE_NATURGY: "Naturgy Luz (16 sensores + recordatorio contrato)",
                         MODE_CUSTOM: "Personalizado (1 sensor con Regex)",
                     }
                 )
@@ -53,13 +54,12 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_naturgy(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        """Step 2a: Configure Naturgy folder/file path."""
         errors: dict[str, str] = {}
-
         if user_input is not None:
             file_path = user_input[CONF_FILE_PATH].strip()
-            exists = await self.hass.async_add_executor_job(os.path.exists, file_path)
-            if not exists:
-                errors["base"] = "file_not_found"
+            if not os.path.exists(file_path):
+                errors[CONF_FILE_PATH] = "file_not_found"
             else:
                 data = {
                     CONF_MODE: MODE_NATURGY,
@@ -83,42 +83,30 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_custom(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        """Step 2b: Configure Custom single sensor."""
         errors: dict[str, str] = {}
-
         if user_input is not None:
             file_path = user_input[CONF_FILE_PATH].strip()
-            regex_pattern = user_input[CONF_REGEX]
-
-            try:
-                compiled = re.compile(regex_pattern)
-                if compiled.groups < 1:
-                    errors["base"] = "no_capture_group"
-            except re.error:
-                errors["base"] = "invalid_regex"
-
-            if not errors and not await self.hass.async_add_executor_job(
-                os.path.exists, file_path
-            ):
-                errors["base"] = "file_not_found"
-
-            if not errors:
+            if not os.path.exists(file_path):
+                errors[CONF_FILE_PATH] = "file_not_found"
+            else:
                 data = {
                     CONF_MODE: MODE_CUSTOM,
                     CONF_NAME: user_input[CONF_NAME].strip(),
                     CONF_FILE_PATH: file_path,
-                    CONF_REGEX: regex_pattern,
+                    CONF_REGEX: user_input[CONF_REGEX],
                     CONF_UNIT: user_input.get(CONF_UNIT, ""),
                 }
                 return self.async_create_entry(title=data[CONF_NAME], data=data)
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default="Importe Factura"): str,
+                vol.Required(CONF_NAME, default="Factura PDF"): str,
                 vol.Required(
                     CONF_FILE_PATH, default="/config/www/facturas/factura.pdf"
                 ): str,
                 vol.Required(
-                    CONF_REGEX, default=r"Total a pagar[:\s]+(-?[0-9.,]+)"
+                    CONF_REGEX, default=r"Total a pagar\s+(-?[0-9.,]+)\s*€"
                 ): str,
                 vol.Optional(CONF_UNIT, default="EUR"): str,
             }

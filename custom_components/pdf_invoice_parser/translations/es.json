@@ -2,35 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "PDF Invoice Parser",
-        "description": "Selecciona el perfil de extracción de facturas.",
+        "title": "Seleccionar modo de lectura PDF",
+        "description": "Elige el perfil automático para facturas de Naturgy Luz o configura una extracción personalizada con Regex.",
         "data": {
-          "mode": "Modo de extracción"
+          "mode": "Modo de configuración"
         }
       },
       "naturgy": {
         "title": "Configurar Naturgy Luz",
-        "description": "Crea automáticamente 15 sensores y un registro histórico por meses desde un archivo o carpeta de PDFs.",
+        "description": "Indica la carpeta donde se guardan tus facturas PDF de Naturgy (se crearán 16 sensores, el registro mensual y el interruptor de aviso de vencimiento).",
         "data": {
           "name": "Nombre del dispositivo",
-          "file_path": "Ruta del archivo o carpeta de PDFs"
+          "file_path": "Ruta de carpeta o archivo PDF"
         }
       },
       "custom": {
-        "title": "Configurar Sensor de Factura PDF",
-        "description": "Extrae un dato de un archivo o carpeta PDF local mediante una expresión regular.",
+        "title": "Configurar sensor personalizado",
+        "description": "Extrae un dato concreto de un PDF mediante una expresión regular.",
         "data": {
           "name": "Nombre del sensor",
-          "file_path": "Ruta del archivo o carpeta PDF",
-          "regex": "Expresión regular (con grupo de captura)",
+          "file_path": "Ruta del archivo PDF",
+          "regex": "Expresión regular (Regex)",
           "unit_of_measurement": "Unidad de medida (opcional)"
         }
       }
     },
     "error": {
-      "file_not_found": "El archivo o carpeta PDF indicado no existe en esa ruta.",
-      "invalid_regex": "La sintaxis de la expresión regular no es válida.",
-      "no_capture_group": "La expresión regular debe contener al menos un grupo de captura entre paréntesis ( )."
+      "file_not_found": "No se encontró la ruta o el archivo PDF especificado."
     }
   }
 }
