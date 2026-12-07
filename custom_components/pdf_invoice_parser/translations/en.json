@@ -3,33 +3,33 @@
     "step": {
       "user": {
         "title": "Select Invoice Parser Mode",
-        "description": "Choose between the automatic Naturgy template (14 sensors + CUPS + Address + Monthly History) or a custom regular expression.",
+        "description": "Choose between the Naturgy Luz preset (14 sensors + monthly history) or a custom regular expression.",
         "data": {
           "mode": "Configuration Mode"
         }
       },
       "naturgy": {
-        "title": "Configure Naturgy Invoices",
-        "description": "Enter the folder containing your PDF invoices (e.g. /config/www/facturas) or a single PDF file path.",
+        "title": "Naturgy Luz Configuration",
+        "description": "Point to a folder containing monthly PDF invoices or a single PDF file.",
         "data": {
           "name": "Device Name",
-          "file_path": "Invoices Folder or PDF Path"
+          "file_path": "PDF Folder or File Path"
         }
       },
       "custom": {
-        "title": "Configure Custom PDF Sensor",
-        "description": "Extract a value from PDF files using a regular expression with a capture group.",
+        "title": "Custom PDF Sensor",
+        "description": "Extract a value using a regular expression with a capture group.",
         "data": {
           "name": "Sensor Name",
-          "file_path": "Invoices Folder or PDF Path",
-          "regex": "Regular Expression (with capture group)",
+          "file_path": "PDF Folder or File Path",
+          "regex": "Regular Expression",
           "unit_of_measurement": "Unit of Measurement (optional)"
         }
       }
     },
     "error": {
       "file_not_found": "The specified folder or PDF file does not exist.",
-      "invalid_regex": "The regular expression syntax is invalid.",
+      "invalid_regex": "Invalid regular expression syntax.",
       "no_capture_group": "The regular expression must include at least one capture group ( )."
     }
   }

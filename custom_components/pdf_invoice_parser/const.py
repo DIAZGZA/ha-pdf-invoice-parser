@@ -1,13 +1,12 @@
 DOMAIN = "pdf_invoice_parser"
-CONF_FILE_PATH = "file_path"
 CONF_MODE = "mode"
-CONF_REGEX = "regex"
-CONF_UNIT = "unit_of_measurement"
-CONF_NAME = "name"
-
 MODE_NATURGY = "naturgy_luz"
 MODE_CUSTOM = "custom"
 
+CONF_FILE_PATH = "file_path"
+CONF_REGEX = "regex"
+CONF_UNIT = "unit_of_measurement"
+CONF_NAME = "name"
 DEFAULT_SCAN_INTERVAL_MINUTES = 15
 
 NATURGY_SENSORS = [
@@ -49,27 +48,27 @@ NATURGY_SENSORS = [
     {
         "key": "excedentes_vertidos",
         "name": "Excedentes vertidos",
-        "regex": r"Valoraci[óo]n excedentes\s+-?([0-9.,]+)\s*kWh",
+        "regex": r"Valoración excedentes\s+-?([0-9.,]+)\s*kWh",
         "unit": "kWh",
         "icon": "mdi:solar-power",
     },
     {
         "key": "compensacion_excedentes",
         "name": "Compensación excedentes",
-        "regex": r"Subtotal Compensaci[óo]n Excedentes\s+(-?[0-9.,]+)\s*€",
+        "regex": r"Subtotal Compensación Excedentes\s+(-?[0-9.,]+)\s*€",
         "unit": "EUR",
         "icon": "mdi:cash-refund",
     },
     {
         "key": "carga_bateria_virtual",
         "name": "Carga Batería Virtual",
-        "regex": r"Importe a cargar en la Bater[íi]a Virtual\s+(-?[0-9.,]+)\s*€",
+        "regex": r"Importe a cargar en la Batería Virtual\s+(-?[0-9.,]+)\s*€",
         "unit": "EUR",
         "icon": "mdi:battery-charging",
     },
     {
         "key": "precio_kwh",
-        "name": "Precio kWh",
+        "name": "Precio kWh energía",
         "regex": r"Consumo electricidad\s+[0-9.,]+\s*kWh\s*x\s*([0-9.,]+)\s*€/kWh",
         "unit": "EUR/kWh",
         "icon": "mdi:tag-outline",
@@ -77,20 +76,20 @@ NATURGY_SENSORS = [
     {
         "key": "dias_facturados",
         "name": "Días facturados",
-        "regex": r"Contrato:\s*[0-9]+\s+([0-9]+)\s*d[íi]as",
+        "regex": r"Contrato:\s*[0-9]+\s+([0-9]+)\s*días",
         "unit": "d",
         "icon": "mdi:calendar-range",
     },
     {
         "key": "fecha_emision",
         "name": "Fecha emisión",
-        "regex": r"Fecha de emisi[óo]n:\s*([0-9]{2}/[0-9]{2}/[0-9]{4})",
+        "regex": r"Fecha de emisión:\s*([0-9]{2}/[0-9]{2}/[0-9]{4})",
         "unit": None,
         "icon": "mdi:calendar",
     },
     {
         "key": "numero_factura",
-        "name": "Número factura",
+        "name": "Número de factura",
         "regex": r"N\.º de factura:\s*([A-Z0-9]+)",
         "unit": None,
         "icon": "mdi:file-document-outline",
@@ -98,14 +97,14 @@ NATURGY_SENSORS = [
     {
         "key": "cups",
         "name": "CUPS",
-        "regex": r"CUPS:\s*(ES[0-9A-Z]{18,22})",
+        "regex": r"C[óo]digo unificado de punto de suministro\s*\(CUPS\)[:\s]+([A-Z0-9]{20,22})",
         "unit": None,
         "icon": "mdi:identifier",
     },
     {
         "key": "direccion_suministro",
         "name": "Dirección suministro",
-        "regex": r"Direcci[óo]n de suministro:\s*(.+)",
+        "regex": r"Direcci[óo]n de suministro[:\s]+([^\n]+)",
         "unit": None,
         "icon": "mdi:map-marker",
     },

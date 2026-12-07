@@ -1,0 +1,38 @@
+type: markdown
+content: >
+  {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
+  {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
+  <div style="background: linear-gradient(135deg, #004571 0%, #002845 100%); color: #ffffff; padding: 12px 16px; border-radius: 10px; border-left: 5px solid #F47421; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+  <span style="font-size: 14px; font-weight: bold;">⏱️ Desglose por Tramos Horarios</span>
+  <span style="font-size: 11px; color: #B6D4FE;">Punta · Llano · Valle</span>
+  </div>
+  {% if datos | length == 0 %}
+  <div style="padding: 10px; color: #F47421; font-size: 13px;">⚠️ Sin datos registrados en <b>{{ entidad }}</b>.</div>
+  {% else %}
+  <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: center;">
+  <thead>
+  <tr style="background-color: #004571; color: #ffffff;">
+  <th style="padding: 7px; text-align: left; border-radius: 6px 0 0 0;">Mes</th>
+  <th style="padding: 7px; color: #ff8a80;">🔴 Punta</th>
+  <th style="padding: 7px; color: #ffd180;">🟡 Llano</th>
+  <th style="padding: 7px; color: #b9f6ca;">🟢 Valle</th>
+  <th style="padding: 7px; border-radius: 0 6px 0 0;">Precio</th>
+  </tr>
+  </thead>
+  <tbody>
+  {% for mes, v in datos.items() | sort(reverse=true) -%}
+  {% set p = (v.get('consumo_punta') or 0) | float %}
+  {% set l = (v.get('consumo_llano') or 0) | float %}
+  {% set va = (v.get('consumo_valle') or 0) | float %}
+  {% set tot = p + l + va %}
+  <tr style="border-bottom: 1px solid rgba(128,128,128,0.2);">
+  <td style="padding: 7px; text-align: left; font-weight: bold;">{{ mes }}</td>
+  <td style="padding: 7px; color: #e74c3c; font-weight: bold;">{{ p | int }} <small>kWh</small>{% if tot > 0 %}<br><span style="font-size: 10px; opacity: 0.8;">({{ ((p / tot) * 100) | round(0) | int }}%)</span>{% endif %}</td>
+  <td style="padding: 7px; color: #f39c12; font-weight: bold;">{{ l | int }} <small>kWh</small>{% if tot > 0 %}<br><span style="font-size: 10px; opacity: 0.8;">({{ ((l / tot) * 100) | round(0) | int }}%)</span>{% endif %}</td>
+  <td style="padding: 7px; color: #2ecc71; font-weight: bold;">{{ va | int }} <small>kWh</small>{% if tot > 0 %}<br><span style="font-size: 10px; opacity: 0.8;">({{ ((va / tot) * 100) | round(0) | int }}%)</span>{% endif %}</td>
+  <td style="padding: 7px; font-family: monospace;">{{ '%.4f' | format((v.get('precio_kwh') or 0) | float) }}€</td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+  </table>
+  {% endif %}
