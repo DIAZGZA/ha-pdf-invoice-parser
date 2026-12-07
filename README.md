@@ -1,6 +1,6 @@
 # PDF Invoice Parser for Home Assistant (v1.3.0)
 
-Extracts Naturgy electricity invoice data from PDF files, including **CUPS**, **supply address**, **distributor**, and **monthly history (`YYYY-MM`)**.
+Extrae los datos de las facturas de electricidad de Naturgy de archivos PDF, incluidos CUPS, dirección de suministro, distribuidor e historial mensual. (`YYYY-MM`)**.
 
 ## Lovelace Card (100% Automatic from PDF)
 ```yaml
