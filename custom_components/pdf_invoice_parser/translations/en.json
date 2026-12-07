@@ -2,33 +2,35 @@
   "config": {
     "step": {
       "user": {
-        "title": "PDF Invoice Parser",
-        "description": "Select the configuration mode.",
-        "data": { "mode": "Configuration mode" }
+        "title": "Select Invoice Parser Mode",
+        "description": "Choose between the automatic Naturgy template (14 sensors + CUPS + Address + Monthly History) or a custom regular expression.",
+        "data": {
+          "mode": "Configuration Mode"
+        }
       },
       "naturgy": {
-        "title": "Naturgy Electricity Setup",
-        "description": "Point to your invoices folder or PDF file to extract all 16 sensors (including CUPS and address) and monthly history.",
+        "title": "Configure Naturgy Invoices",
+        "description": "Enter the folder containing your PDF invoices (e.g. /config/www/facturas) or a single PDF file path.",
         "data": {
-          "name": "Device / Home Name",
-          "file_path": "Folder or PDF file path"
+          "name": "Device Name",
+          "file_path": "Invoices Folder or PDF Path"
         }
       },
       "custom": {
-        "title": "Custom PDF Sensor",
-        "description": "Extract a custom value using a regular expression.",
+        "title": "Configure Custom PDF Sensor",
+        "description": "Extract a value from PDF files using a regular expression with a capture group.",
         "data": {
           "name": "Sensor Name",
-          "file_path": "Folder or PDF file path",
-          "regex": "Regular Expression",
-          "unit_of_measurement": "Unit (optional)"
+          "file_path": "Invoices Folder or PDF Path",
+          "regex": "Regular Expression (with capture group)",
+          "unit_of_measurement": "Unit of Measurement (optional)"
         }
       }
     },
     "error": {
-      "file_not_found": "The specified path does not exist.",
-      "invalid_regex": "Invalid regular expression.",
-      "no_capture_group": "Regex must include at least one capture group ( )."
+      "file_not_found": "The specified folder or PDF file does not exist.",
+      "invalid_regex": "The regular expression syntax is invalid.",
+      "no_capture_group": "The regular expression must include at least one capture group ( )."
     }
   }
 }

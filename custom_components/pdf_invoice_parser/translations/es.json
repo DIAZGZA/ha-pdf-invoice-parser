@@ -2,33 +2,35 @@
   "config": {
     "step": {
       "user": {
-        "title": "PDF Invoice Parser",
-        "description": "Selecciona el modo de configuración.",
-        "data": { "mode": "Modo de configuración" }
+        "title": "Seleccionar modo de lectura PDF",
+        "description": "Elige entre la plantilla automática de Naturgy (14 sensores + CUPS + Dirección + Registro Mensual) o una expresión regular personalizada.",
+        "data": {
+          "mode": "Modo de configuración"
+        }
       },
       "naturgy": {
         "title": "Configurar Facturas Naturgy",
-        "description": "Indica la carpeta con tus facturas PDF para extraer automáticamente los 16 sensores (incluyendo CUPS, dirección y distribuidora) y el histórico por meses.",
+        "description": "Indica la carpeta donde guardas los PDF (ej. /config/www/facturas) o la ruta de un archivo PDF.",
         "data": {
-          "name": "Nombre del suministro / vivienda",
-          "file_path": "Ruta de la carpeta o archivo PDF"
+          "name": "Nombre del dispositivo",
+          "file_path": "Carpeta de facturas o ruta del PDF"
         }
       },
       "custom": {
-        "title": "Sensor PDF Personalizado",
-        "description": "Extrae un dato concreto mediante expresión regular.",
+        "title": "Configurar Sensor PDF Personalizado",
+        "description": "Extrae un dato de tus archivos PDF mediante una expresión regular con grupo de captura.",
         "data": {
           "name": "Nombre del sensor",
-          "file_path": "Ruta de la carpeta o archivo PDF",
+          "file_path": "Carpeta de facturas o ruta del PDF",
           "regex": "Expresión regular (con grupo de captura)",
           "unit_of_measurement": "Unidad de medida (opcional)"
         }
       }
     },
     "error": {
-      "file_not_found": "La ruta o archivo PDF indicado no existe.",
+      "file_not_found": "La carpeta o archivo PDF indicado no existe en esa ruta.",
       "invalid_regex": "La sintaxis de la expresión regular no es válida.",
-      "no_capture_group": "La expresión regular debe tener al menos un grupo de captura entre paréntesis ( )."
+      "no_capture_group": "La expresión regular debe contener al menos un grupo de captura entre paréntesis ( )."
     }
   }
 }

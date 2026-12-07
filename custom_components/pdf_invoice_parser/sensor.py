@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timedelta
-import glob
+from datetime import timedelta
 import logging
 import os
 import re
@@ -36,25 +35,22 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 
-
-def _parse_numeric_or_str(raw_value: str) -> float | str:
+def _parse_number(raw_value: str) -> float | str:
     clean = raw_value.strip()
     if re.match(r"^-?[0-9.,]+$", clean):
         if "," in clean and "." in clean:
-            clean_num = clean.replace(".", "").replace(",", ".")
+            normalized = clean.replace(".", "").replace(",", ".")
         elif "," in clean:
-            clean_num = clean.replace(",", ".")
+            normalized = clean.replace(",", ".")
         else:
-            clean_num = clean
+            normalized = clean
         try:
-            return float(clean_num)
+            return float(normalized)
         except ValueError:
             return clean
     return clean
 
-
-def _detect_billing_month(text: str, filename: str) -> str:
-    # 1. Buscar periodo de facturación dentro del texto del PDF
+def _extract_month_key(text: str, filename: str) -> str:
     match = re.search(
         r"Per[íi]odo\s+(?:electricidad|gas|facturaci[óo]n)[:\s]+del\s+\d{2}/\d{2}/\d{4}\s+al\s+\d{2}/(\d{2})/(\d{4})",
         text,
@@ -63,42 +59,89 @@ def _detect_billing_month(text: str, filename: str) -> str:
     if match:
         return f"{match.group(2)}-{match.group(1)}"
 
-    # 2. Buscar fecha en el nombre del archivo (ej. naturgy_2026_10.pdf)
-    fn_match = re.search(r"(20\d{2})[_-](\d{2})", filename)
-    if fn_match:
-        return f"{fn_match.group(1)}-{fn_match.group(2)}"
+    match_date = re.search(
+        r"Fecha de emisi[óo]n:\s*\d{2}/(\d{2})/(\d{4})", text, re.IGNORECASE
+    )
+    if match_date:
+        return f"{match_date.group(2)}-{match_date.group(1)}"
 
-    # 3. Buscar fecha de emisión
-    em_match = re.search(r"Fecha de emisi[óo]n:\s*\d{2}/(\d{2})/(\d{4})", text, re.IGNORECASE)
-    if em_match:
-        return f"{em_match.group(2)}-{em_match.group(1)}"
+    match_file = re.search(r"(20\d{2})[_-](\d{2})", filename)
+    if match_file:
+        return f"{match_file.group(1)}-{match_file.group(2)}"
 
-    return datetime.now().strftime("%Y-%m")
-
+    return "desconocido"
 
 def _extract_supply_metadata(text: str) -> dict[str, str]:
     meta: dict[str, str] = {}
 
-    cups_m = re.search(r"CUPS[:\s]+(ES[0-9A-Z]{18,22})", text, re.IGNORECASE)
-    if cups_m:
-        meta["cups"] = cups_m.group(1).strip()
+    cups_match = re.search(r"CUPS:\s*(ES[0-9A-Z]{18,22})", text, re.IGNORECASE)
+    if cups_match:
+        meta["cups"] = cups_match.group(1).strip()
 
-    dir_m = re.search(r"Direcci[óo]n(?:\s+de)?\s+suministro[:\s]+([^\n]+)", text, re.IGNORECASE)
-    if dir_m:
-        meta["direccion_suministro"] = dir_m.group(1).strip()
+    dir_match = re.search(
+        r"Direcci[óo]n de suministro:\s*(.+?)(?:\n|CUPS:|Referencia|Contrato:|Fecha|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if dir_match:
+        meta["direccion_suministro"] = " ".join(dir_match.group(1).split())
 
-    dist_m = re.search(r"Distribuidora[:\s]+([^\n]+)", text, re.IGNORECASE)
-    if dist_m:
-        meta["distribuidora"] = dist_m.group(1).strip()
-    elif "edistribuci" in text.lower() or "e-distribuci" in text.lower():
-        meta["distribuidora"] = "e-distribución"
+    dist_match = re.search(
+        r"Empresa distribuidora:\s*(.+?)(?:\n|CUPS:|Peaje|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if dist_match:
+        meta["distribuidora"] = " ".join(dist_match.group(1).split())
 
-    tar_m = re.search(r"(?:Tarifa|Producto)[:\s]+([^\n]+)", text, re.IGNORECASE)
-    if tar_m:
-        meta["tarifa"] = tar_m.group(1).strip()
+    tarifa_match = re.search(
+        r"(?:Nombre del producto|Tarifa|Producto contratado)[:\s]+(.+?)(?:\n|Contrato:|Periodo|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if tarifa_match:
+        meta["tarifa"] = " ".join(tarifa_match.group(1).split())
 
     return meta
 
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    coordinator = PdfInvoiceCoordinator(hass, entry)
+    await coordinator.async_config_entry_first_refresh()
+
+    mode = entry.data.get(CONF_MODE, MODE_NATURGY)
+    entities: list[SensorEntity] = []
+
+    if mode == MODE_NATURGY:
+        for sensor_def in NATURGY_SENSORS:
+            entities.append(
+                PdfInvoiceSensor(
+                    coordinator=coordinator,
+                    entry=entry,
+                    key=sensor_def["key"],
+                    name=sensor_def["name"],
+                    unit=sensor_def["unit"],
+                    icon=sensor_def["icon"],
+                )
+            )
+        entities.append(PdfMonthlySummarySensor(coordinator=coordinator, entry=entry))
+    else:
+        entities.append(
+            PdfInvoiceSensor(
+                coordinator=coordinator,
+                entry=entry,
+                key="custom_value",
+                name=entry.data[CONF_NAME],
+                unit=entry.data.get(CONF_UNIT) or None,
+                icon="mdi:file-pdf-box",
+                is_single_custom=True,
+            )
+        )
+
+    async_add_entities(entities)
 
 class PdfInvoiceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -109,184 +152,139 @@ class PdfInvoiceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(minutes=DEFAULT_SCAN_INTERVAL_MINUTES),
         )
         self.entry = entry
-        self.store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
-        self.history: dict[str, dict[str, Any]] = {}
-
-    async def _async_update_data(self) -> dict[str, Any]:
-        if not self.history:
-            stored = await self.store.async_load()
-            if isinstance(stored, dict):
-                self.history = stored
-
-        result = await self.hass.async_add_executor_job(self._process_files)
-        await self.store.async_save(self.history)
-        return result
+        self.file_path = entry.data[CONF_FILE_PATH]
+        self.mode = entry.data.get(CONF_MODE, MODE_NATURGY)
+        self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}_history")
 
     def _get_pdf_files(self) -> list[str]:
-        target = self.entry.data[CONF_FILE_PATH]
-        if os.path.isdir(target):
-            files = sorted(glob.glob(os.path.join(target, "*.pdf")))
-            return [f for f in files if not os.path.basename(f).startswith("temp_")]
-        if os.path.isfile(target):
-            return [target]
+        if os.path.isdir(self.file_path):
+            pdfs = [
+                os.path.join(self.file_path, f)
+                for f in sorted(os.listdir(self.file_path))
+                if f.lower().endswith(".pdf") and not f.startswith("temp_")
+            ]
+            return pdfs
+        if os.path.isfile(self.file_path):
+            return [self.file_path]
         return []
 
-    def _process_files(self) -> dict[str, Any]:
+    def _parse_all_pdfs(self, existing_history: dict[str, dict[str, Any]]) -> dict[str, Any]:
         pdf_files = self._get_pdf_files()
-        mode = self.entry.data.get(CONF_MODE, MODE_NATURGY)
+        history = dict(existing_history)
         latest_values: dict[str, Any] = {}
-        latest_meta: dict[str, str] = {}
-        latest_month: str | None = None
+        latest_month = ""
+        supply_meta: dict[str, str] = {}
 
-        if mode == MODE_NATURGY:
-            sensors_def = NATURGY_SENSORS
+        if self.mode == MODE_NATURGY:
+            defs = NATURGY_SENSORS
         else:
-            sensors_def = [
+            defs = [
                 {
                     "key": "custom_value",
-                    "name": self.entry.data[CONF_NAME],
                     "regex": self.entry.data[CONF_REGEX],
-                    "unit": self.entry.data.get(CONF_UNIT),
                 }
             ]
 
-        for pdf_path in pdf_files:
+        for pdf_file in pdf_files:
             try:
-                reader = PdfReader(pdf_path)
+                reader = PdfReader(pdf_file)
                 full_text = "\n".join(page.extract_text() or "" for page in reader.pages)
-                month_key = _detect_billing_month(full_text, os.path.basename(pdf_path))
+                month_key = _extract_month_key(full_text, os.path.basename(pdf_file))
 
-                month_data = self.history.get(month_key, {})
-                for s in sensors_def:
-                    match = re.search(s["regex"], full_text, re.IGNORECASE | re.MULTILINE)
+                extracted: dict[str, Any] = {}
+                for item in defs:
+                    match = re.search(item["regex"], full_text, re.IGNORECASE | re.MULTILINE)
                     if match:
-                        val = _parse_numeric_or_str(match.group(1))
-                        month_data[s["key"]] = val
+                        extracted[item["key"]] = _parse_number(match.group(1))
 
-                meta = _extract_supply_metadata(full_text)
-                month_data.update(meta)
-                self.history[month_key] = month_data
+                if extracted:
+                    if month_key != "desconocido":
+                        history[month_key] = extracted
+                    if month_key >= latest_month:
+                        latest_month = month_key
+                        latest_values = extracted
+                        meta = _extract_supply_metadata(full_text)
+                        if meta:
+                            supply_meta.update(meta)
             except Exception as err:
-                _LOGGER.error("Error leyendo %s: %s", pdf_path, err)
+                _LOGGER.error("Error procesando %s: %s", pdf_file, err)
 
-        if self.history:
-            latest_month = sorted(self.history.keys())[-1]
-            latest_values = dict(self.history[latest_month])
-            for k in ("cups", "direccion_suministro", "distribuidora", "tarifa"):
-                if k in latest_values:
-                    latest_meta[k] = str(latest_values[k])
+        if not latest_values and history:
+            latest_month = sorted(history.keys())[-1]
+            latest_values = history[latest_month]
 
-        self._export_csv(sensors_def)
+        if not supply_meta.get("cups") and latest_values.get("cups"):
+            supply_meta["cups"] = str(latest_values["cups"])
+        if not supply_meta.get("direccion_suministro") and latest_values.get("direccion_suministro"):
+            supply_meta["direccion_suministro"] = str(latest_values["direccion_suministro"])
+
+        # Exportar CSV si es carpeta
+        if history and os.path.isdir(self.file_path):
+            csv_path = os.path.join(self.file_path, "registro_mensual_naturgy.csv")
+            try:
+                all_keys = list(dict.fromkeys(k for m in history.values() for k in m.keys()))
+                with open(csv_path, "w", newline="", encoding="utf-8") as csvfile:
+                    writer = csv.writer(csvfile, delimiter=";")
+                    writer.writerow(["Mes"] + all_keys)
+                    for mes in sorted(history.keys(), reverse=True):
+                        row = [mes] + [history[mes].get(k, "") for k in all_keys]
+                        writer.writerow(row)
+            except Exception as csv_err:
+                _LOGGER.debug("No se pudo escribir CSV: %s", csv_err)
 
         return {
             "latest": latest_values,
             "latest_month": latest_month,
-            "meta": latest_meta,
-            "history": self.history,
+            "history": history,
+            "meta": supply_meta,
         }
 
-    def _export_csv(self, sensors_def: list[dict[str, Any]]) -> None:
-        if not self.history:
-            return
-        target = self.entry.data[CONF_FILE_PATH]
-        out_dir = target if os.path.isdir(target) else os.path.dirname(target)
-        if not out_dir or not os.path.isdir(out_dir):
-            return
+    async def _async_update_data(self) -> dict[str, Any]:
+        stored = await self._store.async_load() or {"history": {}, "meta": {}}
+        existing_history = stored.get("history", {})
+        existing_meta = stored.get("meta", {})
 
-        csv_path = os.path.join(out_dir, "registro_mensual_naturgy.csv")
-        keys = [s["key"] for s in sensors_def]
-        try:
-            with open(csv_path, "w", newline="", encoding="utf-8") as f:
-                writer = csv.writer(f)
-                writer.writerow(["mes"] + keys)
-                for mes in sorted(self.history.keys(), reverse=True):
-                    row = [mes] + [self.history[mes].get(k, "") for k in keys]
-                    writer.writerow(row)
-        except Exception as err:
-            _LOGGER.debug("No se pudo exportar CSV: %s", err)
-
-
-async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
-) -> None:
-    coordinator = PdfInvoiceCoordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
-
-    base_name = entry.data[CONF_NAME]
-    mode = entry.data.get(CONF_MODE, MODE_NATURGY)
-    entities: list[SensorEntity] = []
-
-    if mode == MODE_NATURGY:
-        for s in NATURGY_SENSORS:
-            entities.append(
-                PdfInvoiceFieldSensor(
-                    coordinator=coordinator,
-                    entry=entry,
-                    base_name=base_name,
-                    key=s["key"],
-                    field_name=s["name"],
-                    unit=s["unit"],
-                    icon=s["icon"],
-                )
-            )
-    else:
-        entities.append(
-            PdfInvoiceFieldSensor(
-                coordinator=coordinator,
-                entry=entry,
-                base_name=base_name,
-                key="custom_value",
-                field_name=base_name,
-                unit=entry.data.get(CONF_UNIT) or None,
-                icon="mdi:file-pdf-box",
-            )
+        result = await self.hass.async_add_executor_job(
+            self._parse_all_pdfs, existing_history
         )
 
-    entities.append(PdfInvoiceMonthlySummarySensor(coordinator, entry, base_name))
-    async_add_entities(entities)
+        merged_meta = dict(existing_meta)
+        merged_meta.update(result.get("meta", {}))
+        result["meta"] = merged_meta
 
+        await self._store.async_save(
+            {"history": result["history"], "meta": merged_meta}
+        )
+        return result
 
-class PdfInvoiceBaseSensor(CoordinatorEntity[PdfInvoiceCoordinator], SensorEntity):
+class PdfInvoiceSensor(CoordinatorEntity[PdfInvoiceCoordinator], SensorEntity):
     def __init__(
         self,
         coordinator: PdfInvoiceCoordinator,
         entry: ConfigEntry,
-        base_name: str,
-    ) -> None:
-        super().__init__(coordinator)
-        self._entry = entry
-        self._base_name = base_name
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        meta = (self.coordinator.data or {}).get("meta", {})
-        return DeviceInfo(
-            identifiers={(DOMAIN, self._entry.entry_id)},
-            name=self._base_name,
-            manufacturer="Naturgy" if self._entry.data.get(CONF_MODE) == MODE_NATURGY else "PDF Parser",
-            model=meta.get("cups", "Factura PDF"),
-        )
-
-
-class PdfInvoiceFieldSensor(PdfInvoiceBaseSensor):
-    def __init__(
-        self,
-        coordinator: PdfInvoiceCoordinator,
-        entry: ConfigEntry,
-        base_name: str,
         key: str,
-        field_name: str,
+        name: str,
         unit: str | None,
         icon: str,
+        is_single_custom: bool = False,
     ) -> None:
-        super().__init__(coordinator, entry, base_name)
+        super().__init__(coordinator)
         self._key = key
-        self._attr_name = f"{base_name} {field_name}" if field_name != base_name else base_name
+        self._entry = entry
+        device_name = entry.data[CONF_NAME]
+        self._attr_name = name if is_single_custom else f"{device_name} {name}"
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_native_unit_of_measurement = unit
         self._attr_icon = icon
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._entry.entry_id)},
+            name=self._entry.data[CONF_NAME],
+            manufacturer="PDF Invoice Parser",
+            model="Naturgy / PDF",
+        )
 
     @property
     def native_value(self) -> Any:
@@ -297,43 +295,48 @@ class PdfInvoiceFieldSensor(PdfInvoiceBaseSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self.coordinator.data or {}
         history = data.get("history", {})
-        series = {
+        monthly_series = {
             mes: vals[self._key]
             for mes, vals in sorted(history.items(), reverse=True)
             if self._key in vals
         }
         return {
             "ultimo_mes": data.get("latest_month"),
-            "historial_mensual": series,
+            "historial_mensual": monthly_series,
         }
 
-
-class PdfInvoiceMonthlySummarySensor(PdfInvoiceBaseSensor):
-    def __init__(
-        self,
-        coordinator: PdfInvoiceCoordinator,
-        entry: ConfigEntry,
-        base_name: str,
-    ) -> None:
-        super().__init__(coordinator, entry, base_name)
-        self._attr_name = f"{base_name} Registro Mensual"
+class PdfMonthlySummarySensor(CoordinatorEntity[PdfInvoiceCoordinator], SensorEntity):
+    def __init__(self, coordinator: PdfInvoiceCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator)
+        self._entry = entry
+        device_name = entry.data[CONF_NAME]
+        self._attr_name = f"{device_name} Registro Mensual"
         self._attr_unique_id = f"{entry.entry_id}_registro_mensual"
-        self._attr_icon = "mdi:calendar-month"
+        self._attr_icon = "mdi:table-clock"
 
     @property
-    def native_value(self) -> str | None:
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._entry.entry_id)},
+            name=self._entry.data[CONF_NAME],
+            manufacturer="PDF Invoice Parser",
+            model="Naturgy / PDF",
+        )
+
+    @property
+    def native_value(self) -> int:
         data = self.coordinator.data or {}
-        return data.get("latest_month")
+        return len(data.get("history", {}))
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         data = self.coordinator.data or {}
         meta = data.get("meta", {})
         return {
-            "cups": meta.get("cups", ""),
-            "direccion_suministro": meta.get("direccion_suministro", ""),
+            "ultimo_mes": data.get("latest_month"),
+            "cups": meta.get("cups"),
+            "direccion_suministro": meta.get("direccion_suministro"),
             "distribuidora": meta.get("distribuidora", "e-distribución"),
-            "tarifa": meta.get("tarifa", ""),
-            "total_meses": len(data.get("history", {})),
+            "tarifa": meta.get("tarifa"),
             "registro_por_meses": data.get("history", {}),
         }

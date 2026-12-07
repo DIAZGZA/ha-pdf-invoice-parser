@@ -39,7 +39,7 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_MODE, default=MODE_NATURGY): vol.In(
                     {
-                        MODE_NATURGY: "Naturgy Luz (16 sensores + CUPS, Dirección y Registro Mensual)",
+                        MODE_NATURGY: "Naturgy Luz (14 sensores + CUPS + Dirección + Registro Mensual)",
                         MODE_CUSTOM: "Personalizado (1 sensor con Regex)",
                     }
                 )
@@ -51,9 +51,11 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         errors: dict[str, str] = {}
+
         if user_input is not None:
             path = user_input[CONF_FILE_PATH].strip()
-            if not await self.hass.async_add_executor_job(os.path.exists, path):
+            exists = await self.hass.async_add_executor_job(os.path.exists, path)
+            if not exists:
                 errors["base"] = "file_not_found"
             else:
                 data = {
@@ -66,18 +68,24 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME, default="Naturgy"): str,
-                vol.Required(CONF_FILE_PATH, default="/config/www/facturas"): str,
+                vol.Required(
+                    CONF_FILE_PATH, default="/config/www/facturas"
+                ): str,
             }
         )
-        return self.async_show_form(step_id="naturgy", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="naturgy", data_schema=schema, errors=errors
+        )
 
     async def async_step_custom(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         errors: dict[str, str] = {}
+
         if user_input is not None:
             path = user_input[CONF_FILE_PATH].strip()
             regex_pattern = user_input[CONF_REGEX]
+
             try:
                 compiled = re.compile(regex_pattern)
                 if compiled.groups < 1:
@@ -85,25 +93,30 @@ class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except re.error:
                 errors["base"] = "invalid_regex"
 
-            if not errors and not await self.hass.async_add_executor_job(os.path.exists, path):
+            if not errors and not await self.hass.async_add_executor_job(
+                os.path.exists, path
+            ):
                 errors["base"] = "file_not_found"
 
             if not errors:
-                data = {
-                    CONF_MODE: MODE_CUSTOM,
-                    CONF_NAME: user_input[CONF_NAME].strip(),
-                    CONF_FILE_PATH: path,
-                    CONF_REGEX: regex_pattern,
-                    CONF_UNIT: user_input.get(CONF_UNIT, ""),
-                }
-                return self.async_create_entry(title=data[CONF_NAME], data=data)
+                data = dict(user_input)
+                data[CONF_MODE] = MODE_CUSTOM
+                return self.async_create_entry(
+                    title=user_input[CONF_NAME], data=data
+                )
 
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME, default="Importe Factura"): str,
-                vol.Required(CONF_FILE_PATH, default="/config/www/facturas"): str,
-                vol.Required(CONF_REGEX, default=r"Total a pagar\s+(-?[0-9.,]+)\s*€"): str,
+                vol.Required(
+                    CONF_FILE_PATH, default="/config/www/facturas"
+                ): str,
+                vol.Required(
+                    CONF_REGEX, default=r"Total a pagar[:\s]+(-?[0-9.,]+)"
+                ): str,
                 vol.Optional(CONF_UNIT, default="EUR"): str,
             }
         )
-        return self.async_show_form(step_id="custom", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="custom", data_schema=schema, errors=errors
+        )
