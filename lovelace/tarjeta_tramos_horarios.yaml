@@ -3,17 +3,13 @@ title: ⏱️ Desglose por Tramos Horarios (Punta · Llano · Valle)
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  {% if datos | length == 0 %}
-  ⚠️ No se encontraron datos en **{{ entidad }}**.
-  {% else %}
   | Mes | 🔴 Punta | 🟡 Llano | 🟢 Valle | Precio kWh |
   | :--- | :---: | :---: | :---: | :---: |
   {% for mes, v in datos.items() | sort(reverse=true) -%}
   {% set p = (v.get('consumo_punta') or 0) | float(0) %}
-  {% set ll = (v.get('consumo_llano') or 0) | float(0) %}
+  {% set l = (v.get('consumo_llano') or 0) | float(0) %}
   {% set va = (v.get('consumo_valle') or 0) | float(0) %}
-  {% set tot = (p + ll + va) if (p + ll + va) > 0 else 1 %}
-  {% set precio = (v.get('precio_kwh') or 0) | float(0) %}
-  | **{{ mes }}** | {{ p | int(0) }} kWh ({{ ((p / tot) * 100) | round(0) | int(0) }}%) | {{ ll | int(0) }} kWh ({{ ((ll / tot) * 100) | round(0) | int(0) }}%) | {{ va | int(0) }} kWh ({{ ((va / tot) * 100) | round(0) | int(0) }}%) | {{ '%.4f' | format(precio) }} € |
+  {% set tot = (p + l + va) if (p + l + va) > 0 else 1 %}
+
+  | **{{ mes }}** | {{ p | int(0) }} kWh ({{ ((p / tot) * 100) | round(0) | int(0) }}%) | {{ l | int(0) }} kWh ({{ ((l / tot) * 100) | round(0) | int(0) }}%) | {{ va | int(0) }} kWh ({{ ((va / tot) * 100) | round(0) | int(0) }}%) | {{ '%.4f' | format((v.get('precio_kwh') or 0) | float(0)) }} € |
   {%- endfor %}
-  {% endif %}

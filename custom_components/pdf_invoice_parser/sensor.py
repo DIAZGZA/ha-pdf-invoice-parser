@@ -1,4 +1,3 @@
-"""Sensor platform for PDF Invoice Parser with monthly history & contract alert."""
 from __future__ import annotations
 
 import csv
@@ -11,7 +10,6 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from homeassistant.components.persistent_notification import async_create as pn_create
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -24,7 +22,6 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .const import (
-    ATTR_REMINDER_ENABLED,
     CONF_FILE_PATH,
     CONF_MODE,
     CONF_NAME,
@@ -32,7 +29,6 @@ from .const import (
     CONF_UNIT,
     DEFAULT_SCAN_INTERVAL_MINUTES,
     DOMAIN,
-    EVENT_CONTRACT_EXPIRING,
     MODE_NATURGY,
     NATURGY_SENSORS,
 )
@@ -42,8 +38,12 @@ SCAN_INTERVAL = timedelta(minutes=DEFAULT_SCAN_INTERVAL_MINUTES)
 STORAGE_VERSION = 1
 
 
+def _clean_whitespace(val: str) -> str:
+    return re.sub(r"\s+", " ", val).strip()
+
+
 def _parse_number(raw_value: str) -> float | str:
-    cleaned = raw_value.strip()
+    cleaned = _clean_whitespace(raw_value)
     if re.match(r"^-?[0-9.,]+$", cleaned):
         if "," in cleaned and "." in cleaned:
             num_str = cleaned.replace(".", "").replace(",", ".")
@@ -86,7 +86,7 @@ def _extract_metadata(text: str) -> dict[str, str]:
     meta: dict[str, str] = {}
 
     match_cups = re.search(
-        r"C[óo]digo unificado de punto de suministro\s*\(CUPS\)[:\s]+([A-Z0-9]{20,22})",
+        r"(?:C[óo]digo\s+(?:unificado\s+de\s+punto\s+de\s+suministro\s*\()?CUPS\)?)[:\s]+([A-Z0-9]{20,22})",
         text,
         re.IGNORECASE,
     )
@@ -96,33 +96,39 @@ def _extract_metadata(text: str) -> dict[str, str]:
         meta["cups"] = match_cups.group(1).strip()
 
     match_dir = re.search(
-        r"Direcci[óo]n de suministro[:\s]+([^\n]+)",
+        r"Direcci[óo]n de suministro[:\s]+([\s\S]+?)(?=\nN\.º de factura:)",
         text,
         re.IGNORECASE,
     )
+    if not match_dir:
+        match_dir = re.search(
+            r"Direcci[óo]n de suministro[:\s]+([^\n]+)",
+            text,
+            re.IGNORECASE,
+        )
     if match_dir:
-        meta["direccion_suministro"] = match_dir.group(1).strip()
+        meta["direccion_suministro"] = _clean_whitespace(match_dir.group(1))
 
     match_dist = re.search(
-        r"Empresa distribuidora[:\s]+([^\n]+)",
+        r"Distribuidora[:\s]+([^\n]+)",
         text,
         re.IGNORECASE,
     )
     if match_dist:
-        meta["distribuidora"] = match_dist.group(1).strip()
+        meta["distribuidora"] = _clean_whitespace(match_dist.group(1))
     elif "edistribuci" in text.lower() or "e-distribuci" in text.lower():
         meta["distribuidora"] = "e-distribución"
 
     match_tarifa = re.search(
-        r"Tarifa[:\s]+([^\n]+)",
+        r"Tarifa\s+([^\n]+)",
         text,
         re.IGNORECASE,
     )
     if match_tarifa:
-        meta["tarifa"] = match_tarifa.group(1).strip()
+        meta["tarifa"] = _clean_whitespace(match_tarifa.group(1))
 
     match_fin = re.search(
-        r"(?:Fecha\s+de\s+)?[Ff]in\s+(?:de\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
+        r"(?:Fecha\s+(?:de\s+)?)?[Ff]in(?:al)?\s+(?:de(?:l)?\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
         text,
         re.IGNORECASE,
     )
@@ -130,17 +136,6 @@ def _extract_metadata(text: str) -> dict[str, str]:
         meta["fin_contrato"] = match_fin.group(1).strip()
 
     return meta
-
-
-def _compute_days_until(date_str: str | None) -> int | None:
-    if not date_str:
-        return None
-    try:
-        target = datetime.strptime(date_str.strip(), "%d/%m/%Y").date()
-        today = datetime.now().date()
-        return (target - today).days
-    except ValueError:
-        return None
 
 
 async def async_setup_entry(
@@ -193,7 +188,7 @@ async def async_setup_entry(
 
     if mode == MODE_NATURGY:
         entities.append(
-            PdfInvoiceDaysToExpirySensor(
+            PdfInvoiceContractDaysSensor(
                 coordinator=coordinator,
                 entry=entry,
                 base_name=base_name,
@@ -235,7 +230,6 @@ class PdfInvoiceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self._history: dict[str, dict[str, Any]] = {}
         self._metadata: dict[str, str] = {}
-        self._notified_expiry_date: str | None = None
         self._loaded = False
 
     def _get_pdf_files(self) -> list[str]:
@@ -303,57 +297,12 @@ class PdfInvoiceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:
             _LOGGER.warning("No se pudo escribir el CSV %s: %s", csv_path, err)
 
-    async def _check_contract_reminder(
-        self, fin_contrato: str | None, days_left: int | None
-    ) -> None:
-        if not self.is_naturgy or not fin_contrato or days_left is None:
-            return
-
-        entry_state = self.hass.data.get(DOMAIN, {}).get(self.entry.entry_id, {})
-        reminder_enabled = entry_state.get(ATTR_REMINDER_ENABLED, True)
-        if not reminder_enabled:
-            return
-
-        if 0 <= days_left <= 30 and self._notified_expiry_date != fin_contrato:
-            self._notified_expiry_date = fin_contrato
-            await self._store.async_save(
-                {
-                    "history": self._history,
-                    "metadata": self._metadata,
-                    "notified_expiry_date": self._notified_expiry_date,
-                }
-            )
-            base_name = self.entry.data[CONF_NAME]
-            direccion = self._metadata.get("direccion_suministro", base_name)
-            pn_create(
-                self.hass,
-                message=(
-                    f"El contrato de **{direccion}** vence el **{fin_contrato}** "
-                    f"(quedan **{days_left} días**). Puedes revisar tarifas o desactivar "
-                    f"este aviso desde el interruptor *{base_name} Aviso fin de contrato*."
-                ),
-                title=f"⚠️ Renovación contrato {base_name}",
-                notification_id=f"{DOMAIN}_expiry_{self.entry.entry_id}",
-            )
-            self.hass.bus.async_fire(
-                EVENT_CONTRACT_EXPIRING,
-                {
-                    "entry_id": self.entry.entry_id,
-                    "name": base_name,
-                    "direccion_suministro": direccion,
-                    "cups": self._metadata.get("cups"),
-                    "fin_contrato": fin_contrato,
-                    "dias_restantes": days_left,
-                },
-            )
-
     async def _async_update_data(self) -> dict[str, Any]:
         if not self._loaded:
             stored = await self._store.async_load()
             if isinstance(stored, dict):
                 self._history = stored.get("history", {})
                 self._metadata = stored.get("metadata", {})
-                self._notified_expiry_date = stored.get("notified_expiry_date")
             self._loaded = True
 
         new_records, new_meta = await self.hass.async_add_executor_job(
@@ -369,30 +318,18 @@ class PdfInvoiceCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self._history[month_key] = values
 
             await self._store.async_save(
-                {
-                    "history": self._history,
-                    "metadata": self._metadata,
-                    "notified_expiry_date": self._notified_expiry_date,
-                }
+                {"history": self._history, "metadata": self._metadata}
             )
             await self.hass.async_add_executor_job(self._export_csv, self._history)
 
         latest_month = sorted(self._history.keys())[-1] if self._history else None
         latest_values = self._history.get(latest_month, {}) if latest_month else {}
-        fin_contrato = self._metadata.get("fin_contrato") or latest_values.get(
-            "fin_contrato"
-        )
-        days_left = _compute_days_until(fin_contrato)
-
-        await self._check_contract_reminder(fin_contrato, days_left)
 
         return {
             "latest_month": latest_month,
             "latest_values": latest_values,
             "history": self._history,
             "metadata": self._metadata,
-            "fin_contrato": fin_contrato,
-            "dias_fin_contrato": days_left,
         }
 
 
@@ -444,11 +381,9 @@ class PdfInvoiceDataSensor(CoordinatorEntity[PdfInvoiceCoordinator], SensorEntit
         }
 
 
-class PdfInvoiceDaysToExpirySensor(
+class PdfInvoiceContractDaysSensor(
     CoordinatorEntity[PdfInvoiceCoordinator], SensorEntity
 ):
-    """Sensor showing remaining days until contract end date."""
-
     def __init__(
         self,
         coordinator: PdfInvoiceCoordinator,
@@ -475,15 +410,17 @@ class PdfInvoiceDaysToExpirySensor(
     @property
     def native_value(self) -> int | None:
         data = self.coordinator.data or {}
-        return data.get("dias_fin_contrato")
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        data = self.coordinator.data or {}
-        return {
-            "fin_contrato": data.get("fin_contrato"),
-            "aviso_30_dias_activo": (data.get("dias_fin_contrato") is not None and 0 <= data.get("dias_fin_contrato") <= 30),
-        }
+        meta = data.get("metadata", {})
+        latest_vals = data.get("latest_values", {})
+        fin_str = meta.get("fin_contrato") or latest_vals.get("fin_contrato")
+        if not fin_str:
+            return None
+        try:
+            fin_date = datetime.strptime(str(fin_str).strip(), "%d/%m/%Y").date()
+            today = datetime.now().date()
+            return (fin_date - today).days
+        except ValueError:
+            return None
 
 
 class PdfInvoiceMonthlySummarySensor(
@@ -529,7 +466,6 @@ class PdfInvoiceMonthlySummarySensor(
             or latest_vals.get("direccion_suministro"),
             "distribuidora": meta.get("distribuidora", "e-distribución"),
             "tarifa": meta.get("tarifa"),
-            "fin_contrato": data.get("fin_contrato"),
-            "dias_fin_contrato": data.get("dias_fin_contrato"),
+            "fin_contrato": meta.get("fin_contrato") or latest_vals.get("fin_contrato"),
             "registro_por_meses": dict(sorted(history.items(), reverse=True)),
         }

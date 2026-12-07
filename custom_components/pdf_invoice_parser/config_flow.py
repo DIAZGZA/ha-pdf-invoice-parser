@@ -1,9 +1,7 @@
-"""Config flow for PDF Invoice Parser integration."""
 from __future__ import annotations
 
-import os
+import re
 from typing import Any
-
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -21,9 +19,7 @@ from .const import (
 )
 
 
-class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for PDF Invoice Parser."""
-
+class PdfInvoiceParserConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
@@ -32,7 +28,6 @@ class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Step 1: Choose preset mode (Naturgy Luz or Custom Regex)."""
         if user_input is not None:
             self._mode = user_input[CONF_MODE]
             if self._mode == MODE_NATURGY:
@@ -43,10 +38,10 @@ class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_MODE, default=MODE_NATURGY): vol.In(
                     {
-                        MODE_NATURGY: "Naturgy Luz (16 sensores + recordatorio contrato)",
-                        MODE_CUSTOM: "Personalizado (1 sensor con Regex)",
+                        MODE_NATURGY: "Naturgy Luz (15 sensores + aviso contrato)",
+                        MODE_CUSTOM: "Personalizado (Expresión Regular / Regex)",
                     }
-                )
+                ),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
@@ -54,12 +49,11 @@ class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_naturgy(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Step 2a: Configure Naturgy folder/file path."""
         errors: dict[str, str] = {}
         if user_input is not None:
             file_path = user_input[CONF_FILE_PATH].strip()
-            if not os.path.exists(file_path):
-                errors[CONF_FILE_PATH] = "file_not_found"
+            if not file_path:
+                errors[CONF_FILE_PATH] = "invalid_path"
             else:
                 data = {
                     CONF_MODE: MODE_NATURGY,
@@ -71,9 +65,7 @@ class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME, default="Naturgy"): str,
-                vol.Required(
-                    CONF_FILE_PATH, default="/config/www/facturas"
-                ): str,
+                vol.Required(CONF_FILE_PATH, default="/config/www/facturas"): str,
             }
         )
         return self.async_show_form(
@@ -83,32 +75,30 @@ class PdfInvoiceConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_custom(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Step 2b: Configure Custom single sensor."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            file_path = user_input[CONF_FILE_PATH].strip()
-            if not os.path.exists(file_path):
-                errors[CONF_FILE_PATH] = "file_not_found"
-            else:
+            regex = user_input[CONF_REGEX]
+            try:
+                re.compile(regex)
+            except re.error:
+                errors[CONF_REGEX] = "invalid_regex"
+
+            if not errors:
                 data = {
                     CONF_MODE: MODE_CUSTOM,
                     CONF_NAME: user_input[CONF_NAME].strip(),
-                    CONF_FILE_PATH: file_path,
-                    CONF_REGEX: user_input[CONF_REGEX],
-                    CONF_UNIT: user_input.get(CONF_UNIT, ""),
+                    CONF_FILE_PATH: user_input[CONF_FILE_PATH].strip(),
+                    CONF_REGEX: regex,
+                    CONF_UNIT: user_input.get(CONF_UNIT, "").strip(),
                 }
                 return self.async_create_entry(title=data[CONF_NAME], data=data)
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME, default="Factura PDF"): str,
-                vol.Required(
-                    CONF_FILE_PATH, default="/config/www/facturas/factura.pdf"
-                ): str,
-                vol.Required(
-                    CONF_REGEX, default=r"Total a pagar\s+(-?[0-9.,]+)\s*€"
-                ): str,
-                vol.Optional(CONF_UNIT, default="EUR"): str,
+                vol.Required(CONF_NAME): str,
+                vol.Required(CONF_FILE_PATH, default="/config/www/facturas"): str,
+                vol.Required(CONF_REGEX): str,
+                vol.Optional(CONF_UNIT, default=""): str,
             }
         )
         return self.async_show_form(

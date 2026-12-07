@@ -1,10 +1,6 @@
-alias: "Naturgy: Recordatorio 1 mes antes de fin de contrato (Push / Email)"
-description: >
-  Envía una notificación push al móvil y/o correo electrónico cuando quedan 30 días o menos
-  para la fecha de fin de contrato, siempre que el interruptor de aviso esté activado.
+alias: "Naturgy: Aviso 1 mes antes de fin de contrato"
+description: "Envía notificación push al móvil y/o email si el interruptor de aviso está activo"
 triggers:
-  - trigger: event
-    event_type: pdf_invoice_parser_contract_expiring
   - trigger: numeric_state
     entity_id: sensor.naturgy_dias_hasta_fin_de_contrato
     below: 31
@@ -13,20 +9,10 @@ conditions:
     entity_id: switch.naturgy_aviso_fin_de_contrato
     state: "on"
 actions:
-  # 1. Notificación Push a la app móvil de Home Assistant
   - action: notify.notify
     data:
-      title: "⚠️ Renovación de contrato Naturgy"
+      title: "⚠️ Renovación contrato Naturgy"
       message: >
-        Tu contrato en {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'direccion_suministro') or 'tu vivienda' }}
-        vence el {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'fin_contrato') }}
-        (quedan {{ states('sensor.naturgy_dias_hasta_fin_de_contrato') }} días).
-
-  # 2. (Opcional) Notificación por Email (descomenta y pon tu servicio SMTP)
-  # - action: notify.smtp_email
-  #   data:
-  #     title: "⚠️ Aviso: Fin de contrato Naturgy en menos de 30 días"
-  #     message: >
-  #       Hola, te recordamos que tu contrato con CUPS {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'cups') }}
-  #       finaliza el {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'fin_contrato') }}.
+        Tu contrato en {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'direccion_suministro') }}
+        vence el {{ states('sensor.naturgy_fin_de_contrato') }} (quedan {{ states('sensor.naturgy_dias_hasta_fin_de_contrato') }} días).
 mode: single

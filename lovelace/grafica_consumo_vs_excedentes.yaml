@@ -3,9 +3,6 @@ title: 📊 Consumo vs. Excedentes (kWh)
 content: >
   {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  {% if datos | length == 0 %}
-  ⚠️ No se encontraron datos en **{{ entidad }}**.
-  {% else %}
   {% set max_val = namespace(v=1) %}
   {% for m, d in datos.items() -%}
     {% if ((d.get('consumo_total') or 0) | float(0)) > max_val.v %}{% set max_val.v = (d.get('consumo_total') or 0) | float(0) %}{% endif %}
@@ -21,4 +18,3 @@ content: >
   🟩 Excedentes: {{ '🟩' * b_exc }} **{{ exc | int(0) }} kWh**
 
   {%- endfor %}
-  {% endif %}

@@ -1,15 +1,11 @@
 {
   "domain": "pdf_invoice_parser",
   "name": "PDF Invoice Parser",
-  "codeowners": [
-    "@DIAZGZA"
-  ],
+  "codeowners": ["@DIAZGZA"],
   "config_flow": true,
   "documentation": "https://github.com/DIAZGZA/ha-pdf-invoice-parser",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/DIAZGZA/ha-pdf-invoice-parser/issues",
-  "requirements": [
-    "pypdf>=4.0.0"
-  ],
-  "version": "1.6.0"
+  "requirements": ["pypdf>=4.0.0"],
+  "version": "1.6.1"
 }

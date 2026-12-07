@@ -1,5 +1,3 @@
-"""Constants for the PDF Invoice Parser integration."""
-
 DOMAIN = "pdf_invoice_parser"
 CONF_MODE = "mode"
 MODE_NATURGY = "naturgy_luz"

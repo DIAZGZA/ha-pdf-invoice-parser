@@ -5,20 +5,16 @@ content: >
   {% set cups = state_attr(entidad, 'cups') or 'CUPS no detectado' %}
   {% set tarifa = state_attr(entidad, 'tarifa') or '' %}
   {% set fin_contrato = state_attr(entidad, 'fin_contrato') or '' %}
-  {% set dias_fin = state_attr(entidad, 'dias_fin_contrato') %}
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
-  <img src="/local/lovelace.png" alt="Naturgy y e-distribución" height="38">
+  <img src="/local/lovelace.png" alt="Naturgy y e-distribución" height="36">
 
   > 📍 **{{ direccion }}**
-  > 🔌 CUPS: `{{ cups }}`{% if tarifa %} · 📄 {{ tarifa }}{% endif %}
-  {% if fin_contrato %}> 📅 Fin de contrato: **{{ fin_contrato }}**{% if dias_fin is not none %} *(quedan {{ dias_fin }} días)*{% endif %}{% endif %}
+  > 🔌 CUPS: `{{ cups }}`{% if tarifa %} · 📄 {{ tarifa }}{% endif %}{% if fin_contrato %}
+  > 📅 Fin de contrato: **{{ fin_contrato }}**{% endif %}
 
-  {% if datos | length == 0 %}
-  ⚠️ No se encontraron datos en **{{ entidad }}**. Revisa el nombre exacto de tu sensor en *Herramientas para desarrolladores > Estados*.
-  {% else %}
   | Mes | Total | Consumo | Exced. | Bat. Virt. |
   | :--- | :---: | :---: | :---: | :---: |
   {% for mes, v in datos.items() | sort(reverse=true) -%}
+
   | **{{ mes }}** | **{{ '%.2f' | format((v.get('total_a_pagar') or 0) | float(0)) }} €** | {{ (v.get('consumo_total') or 0) | int(0) }} kWh | {{ (v.get('excedentes_vertidos') or 0) | int(0) }} kWh | {{ '%.2f' | format((v.get('carga_bateria_virtual') or 0) | float(0)) }} € |
   {%- endfor %}
-  {% endif %}

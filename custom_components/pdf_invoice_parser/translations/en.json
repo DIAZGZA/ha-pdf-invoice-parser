@@ -2,33 +2,34 @@
   "config": {
     "step": {
       "user": {
-        "title": "Select PDF parser mode",
-        "description": "Choose the automatic profile for Naturgy Luz invoices or configure a custom Regex sensor.",
+        "title": "PDF Invoice Parser",
+        "description": "Select PDF invoice parsing mode",
         "data": {
-          "mode": "Configuration mode"
+          "mode": "Extraction mode"
         }
       },
       "naturgy": {
-        "title": "Configure Naturgy Luz",
-        "description": "Specify the folder containing your Naturgy PDF invoices (creates 16 sensors, monthly history and contract expiration reminder switch).",
+        "title": "Naturgy Electricity Setup",
+        "description": "Enter a supply name and the folder or PDF file path",
         "data": {
-          "name": "Device name",
+          "name": "Supply name",
           "file_path": "Folder or PDF file path"
         }
       },
       "custom": {
-        "title": "Configure custom sensor",
-        "description": "Extract a specific value from a PDF using a regular expression.",
+        "title": "Custom Mode (Regex)",
+        "description": "Configure a custom regular expression to extract data from a PDF",
         "data": {
           "name": "Sensor name",
-          "file_path": "PDF file path",
-          "regex": "Regular expression (Regex)",
+          "file_path": "Folder or PDF file path",
+          "regex": "Regular expression (with capture group)",
           "unit_of_measurement": "Unit of measurement (optional)"
         }
       }
     },
     "error": {
-      "file_not_found": "The specified PDF file or folder was not found."
+      "invalid_path": "Invalid path specified",
+      "invalid_regex": "Invalid regular expression"
     }
   }
 }
