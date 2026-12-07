@@ -117,6 +117,14 @@ def _extract_metadata(text: str) -> dict[str, str]:
     if match_tarifa:
         meta["tarifa"] = match_tarifa.group(1).strip()
 
+    match_fin = re.search(
+        r"(?:Fecha\s+de\s+)?[Ff]in\s+(?:de\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
+        text,
+        re.IGNORECASE,
+    )
+    if match_fin:
+        meta["fin_contrato"] = match_fin.group(1).strip()
+
     return meta
 
 
@@ -397,5 +405,7 @@ class PdfInvoiceMonthlySummarySensor(
             or latest_vals.get("direccion_suministro"),
             "distribuidora": meta.get("distribuidora", "e-distribución"),
             "tarifa": meta.get("tarifa"),
+            "fin_contrato": meta.get("fin_contrato")
+            or latest_vals.get("fin_contrato"),
             "registro_por_meses": dict(sorted(history.items(), reverse=True)),
         }

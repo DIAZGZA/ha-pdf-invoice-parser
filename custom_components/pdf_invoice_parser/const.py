@@ -108,4 +108,11 @@ NATURGY_SENSORS = [
         "unit": None,
         "icon": "mdi:map-marker",
     },
+    {
+        "key": "fin_contrato",
+        "name": "Fin de contrato",
+        "regex": r"(?:Fecha\s+de\s+)?[Ff]in\s+(?:de\s+)?contrato[:\s]+([0-9]{2}/[0-9]{2}/[0-9]{4})",
+        "unit": None,
+        "icon": "mdi:calendar-clock",
+    },
 ]
