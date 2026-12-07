@@ -10,12 +10,51 @@ Integración personalizada para Home Assistant que extrae datos de facturas en P
 ## Ejemplo de tarjeta Markdown en Lovelace (Tabla por meses)
 ```yaml
 type: markdown
-title: Histórico Facturas Naturgy
-content: |
-  | Mes | Total (€) | Consumo (kWh) | Excedentes (kWh) | Bat. Virtual (€) |
-  | :--- | :---: | :---: | :---: | :---: |
-  {% set datos = state_attr('sensor.naturgy_registro_mensual', 'registro_por_meses') or {} %}
-  {% for mes, v in datos.items() | sort(reverse=true) %}
-  | **{{ mes }}** | {{ v.get('total_a_pagar', '-') }} € | {{ v.get('consumo_total', '-') }} | {{ v.get('excedentes_vertidos', '-') }} | {{ v.get('carga_bateria_virtual', '-') }} € |
-  {% endfor %}
+content: >
+  {% set entidad = 'sensor.naturgy_XXXXXXXX_registro_mensual' %}
+  {% set direccion = 'C/ Torreblanca, 50 · Zaragoza' %}
+  {% set cups = 'ES0031405000000000XX0F' %}
+  {% set distribuidora = 'e-distribución' %}
+  {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
+
+  <div style="background: linear-gradient(135deg, #004571 0%, #002845 100%); color: #ffffff; padding: 16px; border-radius: 12px; border-left: 6px solid #F47421; margin-bottom: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <img src="https://wikimedia.org" alt="Naturgy" style="height: 26px; background: #ffffff; padding: 4px 10px; border-radius: 6px;">
+      <span style="background: #F47421; color: #ffffff; font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 20px;">
+        ⚡ {{ distribuidora }}
+      </span>
+    </div>
+    <div style="font-size: 15px; font-weight: bold; margin-bottom: 4px;">📍 {{ direccion }}</div>
+    <div style="font-size: 12px; color: #B6D4FE; font-family: monospace;">CUPS: {{ cups }}</div>
+  </div>
+
+  {% if datos | length == 0 %}
+    <div style="padding: 12px; background: rgba(244, 116, 33, 0.15); border-radius: 8px; color: #F47421; font-size: 13px;">
+      ⚠️ No se encontraron datos en <b>{{ entidad }}</b>. Revisa el nombre exacto de tu sensor en <i>Herramientas para desarrolladores &gt; Estados</i>.
+    </div>
+  {% else %}
+    <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: center;">
+      <thead>
+        <tr style="background-color: #004571; color: #ffffff;">
+          <th style="padding: 8px; text-align: left; border-radius: 6px 0 0 0;">Mes</th>
+          <th style="padding: 8px;">Total</th>
+          <th style="padding: 8px;">Consumo</th>
+          <th style="padding: 8px;">Exced.</th>
+          <th style="padding: 8px; border-radius: 0 6px 0 0;">Bat. Virt.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mes, v in datos.items() | sort(reverse=true) %}
+        <tr style="border-bottom: 1px solid rgba(128,128,128,0.2);">
+          <td style="padding: 8px; text-align: left; font-weight: bold;">{{ mes }}</td>
+          <td style="padding: 8px; color: #F47421; font-weight: bold;">{{ v.get('total_a_pagar', '-') }} €</td>
+          <td style="padding: 8px;">{{ v.get('consumo_total', '-') }} <small>kWh</small></td>
+          <td style="padding: 8px; color: #2ecc71;">{{ v.get('excedentes_vertidos', '-') }} <small>kWh</small></td>
+          <td style="padding: 8px; color: #3498db;">{{ v.get('carga_bateria_virtual', '-') }} €</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
 ```
