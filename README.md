@@ -1,20 +1,23 @@
 # PDF Invoice Parser for Home Assistant (v1.4.4)
+Desarrollado por @DIAZGZA.
 
-Integración personalizada para Home Assistant (compatible con HACS) que extrae datos de facturas en PDF, detecta automáticamente el **CUPS**, la **dirección de suministro**, la **distribuidora** y el **período facturado (`AAAA-MM`)**, y mantiene un registro histórico mensual persistente y exportado a CSV.
+Integración para Home Assistant (compatible con HACS) que extrae datos de facturas en PDF (perfil automático para **Naturgy Luz** o modo **Regex personalizado**), detecta el CUPS, dirección, distribuidora, período facturado y mantiene un histórico mensual en CSV.
 
-## Novedades v1.4.4
-- **Extracción automática de metadatos del suministro**: Lee el **CUPS**, la **dirección de suministro**, la **distribuidora** y la **tarifa** directamente del PDF.
-- **Suite completa de tarjetas Lovelace en `lovelace/`**:
-  1. `lovelace/tarjeta_naturgy.yaml`: Cabecera corporativa con logotipos SVG de **Naturgy** y **e-distribución** incrustados (100 % offline), dirección, CUPS y tabla histórica de importes, consumos, excedentes y Batería Virtual.
-  2. `lovelace/tarjeta_tramos_horarios.yaml`: Desglose mensual por tramos horarios (**Punta**, **Llano** y **Valle**) con porcentajes y precio del kWh.
-  3. `lovelace/grafica_consumo_vs_excedentes.yaml`: Gráfica comparativa mensual de **Consumo vs. Excedentes (kWh)** tanto nativa (sin instalar nada extra) como lista para `apexcharts-card`.
+## Características principales
+* **Perfil Naturgy Luz:** Genera 14 sensores detallados y el sensor resumen `Registro Mensual`.
+* **Modo Personalizado (Regex):** Extracción de datos mediante expresiones regulares.
+* **Histórico y CSV:** Almacena los registros por mes (`AAAA-MM`) en un archivo CSV.
+* **Tarjetas Lovelace:** Incluye 3 tarjetas con gráficos y logotipos SVG en la carpeta `lovelace/`.
 
-## Instalación mediante HACS
-1. Sube este repositorio a tu cuenta de GitHub.
-2. En Home Assistant, abre **HACS** -> **Integraciones** -> menú superior derecho -> **Repositorios personalizados**.
-3. Añade la URL de tu repositorio con categoría **Integración**, descárgalo y reinicia Home Assistant.
+## Instalación rápida (HACS y Configuración)
+1. **HACS:** Añade el repositorio `https://github.com` como integración personalizada, descárgalo y reinicia Home Assistant.
+2. **Configuración:** Ve a *Ajustes > Dispositivos y servicios > Añadir integración*, busca **PDF Invoice Parser** y selecciona el perfil correspondiente.
 
-## Configuración
-1. Ve a **Ajustes** -> **Dispositivos y servicios** -> **Añadir integración** -> **PDF Invoice Parser**.
-2. Selecciona **Naturgy Luz (14 sensores + Registro Mensual)**.
-3. Indica el nombre del dispositivo y la carpeta donde almacenas tus facturas PDF (por ejemplo, `/config/www/facturas`).
+## Instalación de las tarjetas Lovelace
+Los archivos YAML se encuentran en la carpeta `lovelace/` del repositorio:
+* `lovelace/tarjeta_naturgy.yaml`
+* `lovelace/tarjeta_tramos_horarios.yaml`
+* `lovelace/grafica_consumo_vs_excedentes.yaml`
+
+Para añadirlos en Home Assistant, crea una tarjeta de tipo **Manual** en tu panel, pega el código YAML del archivo correspondiente adaptando la entidad del sensor y guarda los cambios.
+
