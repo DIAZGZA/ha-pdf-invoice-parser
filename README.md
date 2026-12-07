@@ -1,8 +1,8 @@
-# PDF Invoice Parser for Home Assistant (v1.4.3)
+# PDF Invoice Parser for Home Assistant (v1.4.4)
 
 Integración personalizada para Home Assistant (compatible con HACS) que extrae datos de facturas en PDF, detecta automáticamente el **CUPS**, la **dirección de suministro**, la **distribuidora** y el **período facturado (`AAAA-MM`)**, y mantiene un registro histórico mensual persistente y exportado a CSV.
 
-## Novedades v1.4.3
+## Novedades v1.4.4
 - **Extracción automática de metadatos del suministro**: Lee el **CUPS**, la **dirección de suministro**, la **distribuidora** y la **tarifa** directamente del PDF.
 - **Suite completa de tarjetas Lovelace en `lovelace/`**:
   1. `lovelace/tarjeta_naturgy.yaml`: Cabecera corporativa con logotipos SVG de **Naturgy** y **e-distribución** incrustados (100 % offline), dirección, CUPS y tabla histórica de importes, consumos, excedentes y Batería Virtual.
