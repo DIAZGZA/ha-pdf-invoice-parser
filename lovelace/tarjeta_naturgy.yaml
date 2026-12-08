@@ -1,6 +1,6 @@
 type: markdown
 content: >
-  {% set entidad = 'sensor.naturgy_naturgy_registro_mensual' %}
+  {% set entidad = 'sensor.naturgy_registro_mensual' %}
   {% set direccion = state_attr(entidad, 'direccion_suministro') or 'Dirección no detectada' %}
   {% set cups = state_attr(entidad, 'cups') or 'CUPS no detectado' %}
   {% set tarifa = state_attr(entidad, 'tarifa') or '' %}
