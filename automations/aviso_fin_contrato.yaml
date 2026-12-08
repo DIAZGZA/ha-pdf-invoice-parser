@@ -15,10 +15,10 @@ actions:
       fecha_fin: "{{ states('sensor.naturgy_naturgy_fin_de_contrato') }}"
       dias_restantes: "{{ states('sensor.naturgy_naturgy_dias_hasta_fin_de_contrato') }}"
 
-  # 1. Notificación por WhatsApp (si está activado)
+  # 1. Notificación por WhatsApp (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: input_boolean.naturgy_notificar_whatsapp
+        entity_id: switch.naturgy_naturgy_avisar_por_whatsapp
         state: "on"
     then:
       - action: whatsapp.send_message
@@ -31,10 +31,10 @@ actions:
             📅 Fecha fin de contrato: {{ fecha_fin }}
             ⏳ Días restantes: {{ dias_restantes }} días
 
-  # 2. Notificación Push móvil (si está activado)
+  # 2. Notificación Push móvil (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: input_boolean.naturgy_notificar_push
+        entity_id: switch.naturgy_naturgy_avisar_por_push_movil
         state: "on"
     then:
       - action: notify.notify
@@ -44,10 +44,10 @@ actions:
             Tu contrato en {{ direccion }} (CUPS {{ cups }}) vence el {{ fecha_fin }}
             (quedan {{ dias_restantes }} días).
 
-  # 3. Notificación por Email (si está activado)
+  # 3. Notificación por Email (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: input_boolean.naturgy_notificar_email
+        entity_id: switch.naturgy_naturgy_avisar_por_email
         state: "on"
     then:
       - action: notify.email_naturgy
