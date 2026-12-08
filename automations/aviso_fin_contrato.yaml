@@ -1,18 +1,64 @@
 alias: "Naturgy: Aviso 1 mes antes de fin de contrato"
-description: "Envía notificación push al móvil y/o email si el interruptor de aviso está activo"
+description: "Envía aviso por WhatsApp, Push móvil y/o Email (activables por separado) 30 días antes del vencimiento"
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.naturgy_dias_hasta_fin_de_contrato
+    entity_id: sensor.naturgy_naturgy_dias_hasta_fin_de_contrato
     below: 31
 conditions:
   - condition: state
-    entity_id: switch.naturgy_aviso_fin_de_contrato
+    entity_id: switch.naturgy_naturgy_aviso_fin_contrato
     state: "on"
 actions:
-  - action: notify.notify
-    data:
-      title: "⚠️ Renovación contrato Naturgy"
-      message: >
-        Tu contrato en {{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'direccion_suministro') }}
-        vence el {{ states('sensor.naturgy_fin_de_contrato') }} (quedan {{ states('sensor.naturgy_dias_hasta_fin_de_contrato') }} días).
+  - variables:
+      direccion: "{{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'direccion_suministro') or 'Suministro Naturgy' }}"
+      cups: "{{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'cups') or 'No disponible' }}"
+      fecha_fin: "{{ states('sensor.naturgy_naturgy_fin_de_contrato') }}"
+      dias_restantes: "{{ states('sensor.naturgy_naturgy_dias_hasta_fin_de_contrato') }}"
+
+  # 1. Notificación por WhatsApp (si está activado)
+  - if:
+      - condition: state
+        entity_id: input_boolean.naturgy_notificar_whatsapp
+        state: "on"
+    then:
+      - action: whatsapp.send_message
+        data:
+          target: "+34600000000"
+          message: |
+            ⚠️ *Aviso renovación contrato Naturgy*
+            📍 Suministro: {{ direccion }}
+            🔌 CUPS: {{ cups }}
+            📅 Fecha fin de contrato: {{ fecha_fin }}
+            ⏳ Días restantes: {{ dias_restantes }} días
+
+  # 2. Notificación Push móvil (si está activado)
+  - if:
+      - condition: state
+        entity_id: input_boolean.naturgy_notificar_push
+        state: "on"
+    then:
+      - action: notify.notify
+        data:
+          title: "⚠️ Renovación contrato Naturgy"
+          message: >
+            Tu contrato en {{ direccion }} (CUPS {{ cups }}) vence el {{ fecha_fin }}
+            (quedan {{ dias_restantes }} días).
+
+  # 3. Notificación por Email (si está activado)
+  - if:
+      - condition: state
+        entity_id: input_boolean.naturgy_notificar_email
+        state: "on"
+    then:
+      - action: notify.email_naturgy
+        data:
+          title: "Aviso vencimiento contrato Naturgy - {{ direccion }}"
+          message: |
+            Hola,
+            Te informamos que tu contrato de suministro eléctrico con Naturgy está próximo a vencer:
+
+            - Dirección: {{ direccion }}
+            - CUPS: {{ cups }}
+            - Fecha fin de contrato: {{ fecha_fin }}
+            - Días restantes: {{ dias_restantes }} días
 mode: single
