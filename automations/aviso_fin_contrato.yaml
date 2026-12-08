@@ -2,23 +2,23 @@ alias: "Naturgy: Aviso 1 mes antes de fin de contrato"
 description: "Envía aviso por WhatsApp, Push móvil y/o Email (activables por separado) 30 días antes del vencimiento"
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.naturgy_naturgy_dias_hasta_fin_de_contrato
+    entity_id: sensor.naturgy_dias_hasta_fin_de_contrato
     below: 31
 conditions:
   - condition: state
-    entity_id: switch.naturgy_naturgy_aviso_fin_contrato
+    entity_id: switch.naturgy_aviso_fin_contrato
     state: "on"
 actions:
   - variables:
-      direccion: "{{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'direccion_suministro') or 'Suministro Naturgy' }}"
-      cups: "{{ state_attr('sensor.naturgy_naturgy_registro_mensual', 'cups') or 'No disponible' }}"
-      fecha_fin: "{{ states('sensor.naturgy_naturgy_fin_de_contrato') }}"
-      dias_restantes: "{{ states('sensor.naturgy_naturgy_dias_hasta_fin_de_contrato') }}"
+      direccion: "{{ state_attr('sensor.naturgy_registro_mensual', 'direccion_suministro') or 'Suministro Naturgy' }}"
+      cups: "{{ state_attr('sensor.naturgy_registro_mensual', 'cups') or 'No disponible' }}"
+      fecha_fin: "{{ states('sensor.naturgy_fin_de_contrato') }}"
+      dias_restantes: "{{ states('sensor.naturgy_dias_hasta_fin_de_contrato') }}"
 
   # 1. Notificación por WhatsApp (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: switch.naturgy_naturgy_avisar_por_whatsapp
+        entity_id: switch.naturgy_avisar_por_whatsapp
         state: "on"
     then:
       - action: whatsapp.send_message
@@ -34,7 +34,7 @@ actions:
   # 2. Notificación Push móvil (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: switch.naturgy_naturgy_avisar_por_push_movil
+        entity_id: switch.naturgy_avisar_por_push_movil
         state: "on"
     then:
       - action: notify.notify
@@ -47,7 +47,7 @@ actions:
   # 3. Notificación por Email (si está activado en el dispositivo)
   - if:
       - condition: state
-        entity_id: switch.naturgy_naturgy_avisar_por_email
+        entity_id: switch.naturgy_avisar_por_email
         state: "on"
     then:
       - action: notify.email_naturgy
