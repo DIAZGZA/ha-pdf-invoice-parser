@@ -1,0 +1,24 @@
+type: markdown
+title: 🔋 Batería Virtual Naturgy · Saldo y Movimientos
+content: |
+  {% set entidad = 'sensor.naturgy_registro_mensual' %}
+  {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
+  {% set ns = namespace(saldo=0.0, filas=[]) %}
+  {% for mes, v in datos.items() | sort(reverse=false) %}
+    {% set mov = (v.get('carga_bateria_virtual') or 0) | float(0) %}
+    {% set ns.saldo = ns.saldo + mov %}
+    {% set ns.filas = ns.filas + [{'mes': mes, 'mov': mov, 'acum': ns.saldo}] %}
+  {% endfor %}
+
+  {% if datos | length == 0 %}
+  ⚠️ No hay movimientos registrados en `{{ entidad }}`.
+  {% else %}
+  > 💰 **SALDO ACUMULADO ACTUAL:** **{{ '%.2f' | format(ns.saldo) }} €**
+
+  | Mes | Movimiento | Saldo Acumulado |
+  | :--- | :---: | :---: |
+  {% for f in ns.filas | reverse -%}
+
+  | **{{ f.mes }}** | {{ '🟢 +' if f.mov > 0 else ('🔴 ' if f.mov < 0 else '⚪ ') }}{{ '%.2f' | format(f.mov) }} € | **{{ '%.2f' | format(f.acum) }} €** |
+  {% endfor %}
+  {% endif %}
