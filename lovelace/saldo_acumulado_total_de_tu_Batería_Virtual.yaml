@@ -6,19 +6,25 @@ content: |
   {% set ns = namespace(saldo=0.0, filas=[]) %}
   {% for mes, v in datos.items() | sort(reverse=false) %}
     {% set mov = (v.get('carga_bateria_virtual') or 0) | float(0) %}
-    {% set ns.saldo = ns.saldo + mov %}
-    {% set ns.filas = ns.filas + [{'mes': mes, 'mov': mov, 'acum': ns.saldo}] %}
+    {% set desc_extra = (v.get('descuento_bateria_virtual') or 0) | float(0) | abs %}
+    {% set aportado = mov if mov > 0 else 0.0 %}
+    {% set descontado = (mov | abs if mov < 0 else 0.0) + desc_extra %}
+    {% set ns.saldo = ns.saldo + aportado - descontado %}
+    {% set ns.filas = ns.filas + [{'mes': mes, 'aportado': aportado, 'descontado': descontado, 'acum': ns.saldo}] %}
   {% endfor %}
 
   {% if datos | length == 0 %}
   ⚠️ No hay movimientos registrados en `{{ entidad }}`.
   {% else %}
-  > 💰 **SALDO ACUMULADO ACTUAL:** **{{ '%.2f' | format(ns.saldo) }} €**
+  <center>
+  💰 <b>SALDO TOTAL ACTUAL</b>
+  <h1>{{ '%.2f' | format(ns.saldo) }} €</h1>
+  </center>
 
-  | Mes | Movimiento | Saldo Acumulado |
-  | :--- | :---: | :---: |
+  | Mes | Aportado (+) | Descontado (-) | Saldo |
+  | :--- | :---: | :---: | :---: |
   {% for f in ns.filas | reverse -%}
 
-  | **{{ f.mes }}** | {{ '🟢 +' if f.mov > 0 else ('🔴 ' if f.mov < 0 else '⚪ ') }}{{ '%.2f' | format(f.mov) }} € | **{{ '%.2f' | format(f.acum) }} €** |
+  | **{{ f.mes }}** | {{ '🟢 +' ~ ('%.2f' | format(f.aportado)) ~ ' €' if f.aportado > 0 else '0.00 €' }} | {{ '🔴 -' ~ ('%.2f' | format(f.descontado)) ~ ' €' if f.descontado > 0 else '0.00 €' }} | **{{ '%.2f' | format(f.acum) }} €** |
   {% endfor %}
   {% endif %}
