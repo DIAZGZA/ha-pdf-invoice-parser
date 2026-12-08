@@ -5,26 +5,27 @@ content: |
   {% set datos = state_attr(entidad, 'registro_por_meses') or {} %}
   {% set ns = namespace(saldo=0.0, filas=[]) %}
   {% for mes, v in datos.items() | sort(reverse=false) %}
-    {% set mov = (v.get('carga_bateria_virtual') or 0) | float(0) %}
-    {% set desc_extra = (v.get('descuento_bateria_virtual') or 0) | float(0) | abs %}
-    {% set aportado = mov if mov > 0 else 0.0 %}
-    {% set descontado = (mov | abs if mov < 0 else 0.0) + desc_extra %}
+    {% set carga = (v.get('carga_bateria_virtual') or 0) | float(0) %}
+    {% set comp = (v.get('compensacion_excedentes') or 0) | float(0) | abs %}
+    {% set uso = (v.get('descuento_bateria_virtual') or 0) | float(0) | abs %}
+    {% set aportado = carga if carga > 0 else 0.0 %}
+    {% set descontado = (carga | abs if carga < 0 else 0.0) + comp + uso %}
     {% set ns.saldo = ns.saldo + aportado - descontado %}
-    {% set ns.filas = ns.filas + [{'mes': mes, 'aportado': aportado, 'descontado': descontado, 'acum': ns.saldo}] %}
+    {% set ns.filas = ns.filas + [{'mes': mes, 'aportado': aportado, 'comp': comp, 'uso': uso, 'descontado': descontado, 'acum': ns.saldo}] %}
   {% endfor %}
 
   {% if datos | length == 0 %}
   ⚠️ No hay movimientos registrados en `{{ entidad }}`.
   {% else %}
   <center>
-  💰 <b>SALDO TOTAL ACTUAL</b>
+  🔋 <b>SALDO TOTAL BATERÍA VIRTUAL</b>
   <h1>{{ '%.2f' | format(ns.saldo) }} €</h1>
   </center>
 
-  | Mes | Aportado (+) | Descontado (-) | Saldo |
-  | :--- | :---: | :---: | :---: |
+  | Mes | Aportado (+) | Comp. Exc. (-) | Uso Bat. (-) | Saldo |
+  | :--- | :---: | :---: | :---: | :---: |
   {% for f in ns.filas | reverse -%}
 
-  | **{{ f.mes }}** | {{ '🟢 +' ~ ('%.2f' | format(f.aportado)) ~ ' €' if f.aportado > 0 else '0.00 €' }} | {{ '🔴 -' ~ ('%.2f' | format(f.descontado)) ~ ' €' if f.descontado > 0 else '0.00 €' }} | **{{ '%.2f' | format(f.acum) }} €** |
+  | **{{ f.mes }}** | {{ '🟢 +' ~ ('%.2f' | format(f.aportado)) ~ ' €' if f.aportado > 0 else '0.00 €' }} | {{ '🔴 -' ~ ('%.2f' | format(f.comp)) ~ ' €' if f.comp > 0 else '0.00 €' }} | {{ '🔴 -' ~ ('%.2f' | format(f.uso)) ~ ' €' if f.uso > 0 else '0.00 €' }} | **{{ '%.2f' | format(f.acum) }} €** |
   {% endfor %}
   {% endif %}
