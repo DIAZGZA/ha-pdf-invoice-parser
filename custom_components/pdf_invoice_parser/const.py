@@ -70,7 +70,7 @@ NATURGY_SENSORS = [
         "unit": "EUR",
         "icon": "mdi:battery-charging",
     },
-        {
+    {
         "key": "descuento_bateria_virtual",
         "name": "Uso Batería Virtual",
         "regex": r"Uso\s+Bater[íi]a\s+Virtual\s+(-?[0-9.,]+)\s*€",
