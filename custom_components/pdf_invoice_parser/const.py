@@ -9,6 +9,10 @@ CONF_UNIT = "unit_of_measurement"
 CONF_NAME = "name"
 DEFAULT_SCAN_INTERVAL_MINUTES = 15
 
+ATTR_REMINDER_ENABLED = "reminder_enabled"
+EVENT_CONTRACT_EXPIRING = "pdf_invoice_parser_contract_expiring"
+REMINDER_DAYS_THRESHOLD = 30
+
 NATURGY_SENSORS = [
     {
         "key": "total_a_pagar",
