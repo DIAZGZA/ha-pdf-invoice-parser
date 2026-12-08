@@ -12,30 +12,10 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import CONF_MODE, CONF_NAME, DOMAIN, MODE_NATURGY
 
 SWITCH_TYPES = [
-    {
-        "key": "aviso_fin_contrato",
-        "name": "Aviso fin de contrato",
-        "icon": "mdi:bell-ring-outline",
-        "default": True,
-    },
-    {
-        "key": "notificar_whatsapp",
-        "name": "Avisar por WhatsApp",
-        "icon": "mdi:whatsapp",
-        "default": True,
-    },
-    {
-        "key": "notificar_push",
-        "name": "Avisar por Push móvil",
-        "icon": "mdi:cellphone-message",
-        "default": True,
-    },
-    {
-        "key": "notificar_email",
-        "name": "Avisar por Email",
-        "icon": "mdi:email-alert",
-        "default": False,
-    },
+    {"key": "aviso_fin_contrato", "name": "Aviso fin de contrato", "icon": "mdi:bell-ring-outline", "default": True},
+    {"key": "notificar_whatsapp", "name": "Avisar por WhatsApp", "icon": "mdi:whatsapp", "default": True},
+    {"key": "notificar_push", "name": "Avisar por Push móvil", "icon": "mdi:cellphone-message", "default": True},
+    {"key": "notificar_email", "name": "Avisar por Email", "icon": "mdi:email-alert", "default": False},
 ]
 
 
@@ -46,22 +26,12 @@ async def async_setup_entry(
 ) -> None:
     if entry.data.get(CONF_MODE, MODE_NATURGY) != MODE_NATURGY:
         return
-
     base_name = entry.data[CONF_NAME]
-    entities = [
-        PdfInvoiceNotificationSwitch(entry, base_name, sw_def)
-        for sw_def in SWITCH_TYPES
-    ]
-    async_add_entities(entities)
+    async_add_entities([PdfInvoiceNotificationSwitch(entry, base_name, sw) for sw in SWITCH_TYPES])
 
 
 class PdfInvoiceNotificationSwitch(RestoreEntity, SwitchEntity):
-    def __init__(
-        self,
-        entry: ConfigEntry,
-        base_name: str,
-        sw_def: dict[str, Any],
-    ) -> None:
+    def __init__(self, entry: ConfigEntry, base_name: str, sw_def: dict[str, Any]) -> None:
         self._entry = entry
         self._base_name = base_name
         self._key = sw_def["key"]

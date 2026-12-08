@@ -2,34 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "PDF Invoice Parser",
-        "description": "Selecciona el modo de lectura de facturas PDF",
+        "title": "Seleccionar modo de lectura PDF",
+        "description": "Elige el perfil automático para facturas de Naturgy Luz o configura una extracción personalizada con Regex.",
         "data": {
-          "mode": "Modo de extracción"
+          "mode": "Modo de configuración"
         }
       },
       "naturgy": {
-        "title": "Configuración Naturgy Luz",
-        "description": "Introduce un nombre identificador y la carpeta o archivo PDF de tus facturas",
+        "title": "Configurar Naturgy Luz",
+        "description": "Indica la carpeta donde se guardan tus facturas PDF de Naturgy (se crearán 16 sensores, el registro mensual y el interruptor de aviso de vencimiento).",
         "data": {
-          "name": "Nombre del suministro",
+          "name": "Nombre del dispositivo",
           "file_path": "Ruta de carpeta o archivo PDF"
         }
       },
       "custom": {
-        "title": "Modo Personalizado (Regex)",
-        "description": "Configura una expresión regular propia para extraer un dato de un PDF",
+        "title": "Configurar sensor personalizado",
+        "description": "Extrae un dato concreto de un PDF mediante una expresión regular.",
         "data": {
           "name": "Nombre del sensor",
-          "file_path": "Ruta de carpeta o archivo PDF",
-          "regex": "Expresión regular (con grupo de captura)",
+          "file_path": "Ruta del archivo PDF",
+          "regex": "Expresión regular (Regex)",
           "unit_of_measurement": "Unidad de medida (opcional)"
         }
       }
     },
     "error": {
-      "invalid_path": "La ruta indicada no es válida",
-      "invalid_regex": "La expresión regular no es válida"
+      "file_not_found": "No se encontró la ruta o el archivo PDF especificado."
     }
   }
 }
