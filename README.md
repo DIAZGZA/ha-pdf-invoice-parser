@@ -1,4 +1,4 @@
-# PDF Invoice Parser for Home Assistant (v1.6.1)
+# PDF Invoice Parser for Home Assistant (v1.6.3)
 Desarrollado por **@DIAZGZA**.
 
 Integración personalizada para Home Assistant (compatible con HACS) que extrae datos de facturas en PDF (perfil automático para **Naturgy Luz** o modo **Regex personalizado**), detecta el CUPS, la dirección completa de suministro, la distribuidora, la tarifa y la fecha de fin de contrato, manteniendo un histórico mensual exportable a CSV.
